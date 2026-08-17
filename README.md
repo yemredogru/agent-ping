@@ -1,219 +1,195 @@
 # Agent-Ping 🚀
 
-Agent-Ping, LLM tabanlı yapay zeka ajanları (AI Agents) için geliştirilmiş modern ve kapsamlı bir **Gelişmiş İzleme (Monitoring), Uptime Takip ve Token/Maliyet Analiz** aracıdır. Geleneksel yazılımlar için kullanılan NewRelic veya Datadog gibi sistemlerin ajan ekosistemine uyarlanmış halidir.
+Agent-Ping, LLM tabanlı yapay zeka ajanları (AI Agents) için geliştirilmiş modern ve kapsamlı bir **Gelişmiş İzleme (Monitoring), Uptime Takip, Canlı Çalışma Süresi ve Token/Maliyet Analiz** aracıdır. Geleneksel yazılımlar için kullanılan NewRelic veya Datadog gibi sistemlerin yapay zeka ajan ekosistemine uyarlanmış halidir.
+
+---
 
 ## 🌟 Temel Özellikler
 
-*   **Ajan Uptime Takibi:** Ajanların aktiflik durumunu (heartbeat pinglemesiyle) kayıt altına alır.
-*   **LLM Erişilebilirlik İzleme:** Ajanların kullandığı dil modellerinin (Gemini, OpenAI, Claude veya Özel LLM/API sunucuları) ayakta olup olmadığını ve yanıt sürelerini (latency) anlık olarak ölçer.
+*   **Ajan Uptime & Canlı Çalışma Süresi Takibi:** Ajanların aktiflik durumunu (heartbeat pinglemesiyle) kayıt altına alır. Ajan başladığında çalışma süresini (`12 sn (Çalışıyor)`) saniye saniye canlı olarak sayar, bittiğinde veya durduğunda süreyi sabitler.
+*   **Hata & Durdurma Yönetimi (`/api/log/status`):** Ajanlar görevini bitirdiğinde (`PASSIVE`) veya hata aldığında (`ERROR`) bunu anında sisteme bildirir. Hata durumlarında Telegram'a kritik alarm gönderilir ve hata detayı panoya işlenir.
+*   **Otomatik Sıralı ID (# 1, 2, 3...):** Ajan panosunda çalışan tüm alt ajanlar düzenli sıra numaralarıyla listelenir.
+*   **LLM Erişilebilirlik & Latency İzleme:** Ajanların kullandığı dil modellerinin (OpenRouter, Gemini, OpenAI, Claude veya Özel API sunucuları) ayakta olup olmadığını ve yanıt sürelerini (ms) anlık olarak ölçer.
 *   **Token ve Maliyet Hesaplama:** Ajanların tükettiği girdi/çıktı token sayılarını toplar, modele göre maliyetlerini (USD) hesaplar ve görsel grafiklerle sunar.
-*   **Telegram Uyarı Entegrasyonu:** İzlenen bir LLM veya aktif çalışan bir ajan çevrimdışı kaldığında (veya sonsuz döngü/deadlock durumu tespit edildiğinde) anında Telegram kanallarına uyarı mesajları gönderir.
+*   **Telegram Uyarı Entegrasyonu:** İzlenen bir LLM erişilemez olduğunda veya bir ajan hata verip çöktüğünde anında Telegram kanallarına bildirim gönderir.
+*   **Global HTTP API Logger:** Sunucuya gelen tüm API isteklerini gövde (body), HTTP kodu ve işlem süresiyle konsola basar.
 *   **Modern Web Arayüzü (GUI):** HSL neon paletleri ve glassmorphic (cam efekti) tasarımıyla donatılmış, responsive, canlı güncellenen karanlık mod gösterge paneli.
 
 ---
 
-## 🛠️ Nasıl Çalışır? (Mimari Yapı)
+## 🛠️ Mimari Yapı
 
-1.  **Arka Plan Tarayıcısı (Background Monitor):** Sistem, arka planda her 60 saniyede bir belirlenen LLM adreslerine sorgu atar, yanıt sürelerini ölçer ve sistem kaynaklarını kontrol eder.
-2.  **Dosya Tabanlı Veritabanı:** `data/db.json` ve `data/monitored_llms.json` dosyaları aracılığıyla veriler (loglar, maliyetler, uyarılar ve hedefler) kalıcı olarak saklanır.
-3.  **Ajan Entegrasyon API'si:** Ajanlarınız sisteme basit HTTP istekleri (ping ve token loglama) göndererek kendilerini kaydeder ve veri sağlar.
+```
+[ AI Agent / Paperclip / Hermes ] 
+       │
+       ├── (1) LLM İstekleri ───────────────► [ OpenRouter / LLM Providers ]
+       │                                              │
+       │◄── (2) Yanıt + Token Sayıları ───────────────┘
+       │
+       └── (3) HTTP POST /api/log/... ────────► [ Agent-Ping Server (localhost:3000) ]
+                                                       │
+                                                       ├── 💾 PostgreSQL Veritabanı
+                                                       ├── 📊 Canlı Web Gösterge Paneli
+                                                       └── 🚨 Telegram Uyarı Sistemi
+```
 
 ---
 
-## 📦 Çalıştırma ve Kurulum Kılavuzları
+## 📦 Çalıştırma ve Kurulum
 
-### 1. Docker Compose ile Çalıştırma (En Pratik Yol)
+### 1. Docker Compose ile Çalıştırma (Tavsiye Edilen)
 
-Docker Compose, uygulamanın ve PostgreSQL veritabanının tek bir komutla ayağa kaldırılmasını ve birbirleriyle otomatik ağ kurmasını sağlar.
-
-#### Başlatma:
 ```bash
+# Başlatma:
 docker-compose up -d --build
-```
-Bu komut veritabanını (`db`) ve monitör uygulamasını (`app`) arka planda çalıştıracaktır. Verileriniz Docker volume (`pgdata`) aracılığıyla kalıcı olarak saklanır.
 
-#### Durdurma:
-```bash
+# Durdurma:
 docker-compose down
 ```
 
----
+### 2. Yerel Çalıştırma (Node.js & PostgreSQL)
 
-### 2. Windows Üzerinde Yerel Çalıştırma
-
-1.  **Gereksinimler:** Node.js (v18+) ve aktif bir **PostgreSQL** sunucusu kurulu olmalıdır.
-2.  **Bağımlılıkları Yükleme:**
-    ```powershell
+1.  **Bağımlılıkları Yükleme:**
+    ```bash
     npm install
     ```
-3.  **Çevre Değişkenleri:** `.env` dosyasındaki alanları doldurun. PostgreSQL bağlantı bilgilerini ekleyin (Aşağıdaki Yapılandırma başlığına bakın).
-4.  **Uygulamayı Başlatma:**
-    ```powershell
-    npm start
+2.  **Çevre Değişkenleri (`.env`):**
+    ```env
+    PORT=3000
+    DATABASE_URL=postgres://postgres:postgres@localhost:5432/agent_ping
+    TELEGRAM_BOT_TOKEN=your-bot-token
+    TELEGRAM_CHAT_ID=your-chat-id
+    ```
+3.  **Uygulamayı Başlatma (Geliştirme / Watch Modu):**
+    ```bash
+    npm run dev
     ```
     Tarayıcınızdan `http://localhost:3000` adresine gidin.
 
 ---
 
-### 3. macOS Üzerinde Yerel Çalıştırma
+## 🤖 API Uç Noktaları ve Entegrasyon Kılavuzu
 
-1.  **Gereksinimler:** Node.js (v18+) ve aktif bir **PostgreSQL** veritabanı.
-2.  **Bağımlılıkları Yükleme:**
-    ```bash
-    npm install
-    ```
-3.  **Çevre Değişkenleri:** `.env` dosyasını yapılandırın.
-4.  **Uygulamayı Başlatma:**
-    ```bash
-    npm start
-    ```
-    Tarayıcınızdan `http://localhost:3000` adresine gidin.
+Sistem 3 temel loglama uç noktası sunar:
 
----
+### 1. Ajan Başlatma / Canlılık (`POST /api/log/ping`)
+Ajan çalışmaya başladığında veya döngüsel canlılık sinyali gönderdiğinde tetiklenir. Ajanı `ACTIVE` yapar ve canlı süreyi başlatır.
 
-## 💾 Veritabanı ve PostgreSQL Yapılandırması
-
-Uygulama, çalıştırıldığında veritabanında gerekli tabloları (`monitored_llms`, `uptime_logs`, `agents`, `token_logs`, `alerts`) otomatik olarak oluşturur (Auto-Migration). 
-
-Bağlantı için `.env` dosyanıza aşağıdaki değişkenleri ekleyebilirsiniz:
-
-```env
-# Seçenek A: Tam Bağlantı Adresi (Tavsiye Edilen)
-DATABASE_URL=postgres://postgres:postgres@localhost:5432/agent_ping
-
-# Seçenek B: Parçalı Bağlantı Bilgileri (DATABASE_URL boş bırakıldığında kullanılır)
-PGHOST=localhost
-PGPORT=5432
-PGUSER=postgres
-PGPASSWORD=postgres
-PGDATABASE=agent_ping
-```
-
----
-
-## ⚙️ İzlenecek LLM Adresleri Nasıl Girilir?
-
-Uygulamanın web arayüzü (GUI) üzerinden izlenecek modelleri dinamik olarak ekleyebilirsiniz:
-
-1.  Uygulama arayüzünü açın (`http://localhost:3000`).
-2.  Sol menüden **LLM Monitörleri** sekmesine geçiş yapın.
-3.  Sağ üst köşedeki **Yeni Adres Ekle** butonuna tıklayın.
-4.  Açılan pencerede:
-    *   **Monitör Adı:** Hatırlatıcı bir isim yazın (Örn: `Ajan-1 Gemini API`).
-    *   **Model/Servis Tipi:** API tipini seçin (`Gemini API`, `OpenAI API`, `Claude API` veya `Özel API`).
-    *   **Uç Nokta Adresi (URL):** Kendi yerel sunucunuz (Ollama, Local Agent vb.) veya özel proxy adresiniz varsa girin. Boş bırakırsanız varsayılan resmi API adresi (`api.openai.com`, `generativelanguage.googleapis.com` vb.) kullanılır.
-    *   **API Anahtarı:** Bağlantının doğrulanabilmesi için ilgili API anahtarını girin. (Bu bilgi şifreli kaydedilir).
-5.  **Monitörü Ekle** butonuna tıkladığınızda sistem otomatik olarak ilk testi yapacak ve listeye ekleyecektir.
-
----
-
-## 🤖 Ajan ve Model Entegrasyonu (Token & Uptime Raporlama)
-
-Agent-Ping, tüm LLM modellerinden gelen token loglarını destekler. Model ismi sistemde kayıtlı olmasa bile, loglar **reddedilmez**; bunun yerine varsayılan yedek fiyatlandırma oranıyla (Fallback Rate) maliyetlendirilir. Bu sayede **desteklenmeyen hiçbir model yoktur**.
-
-### 📊 Özel Fiyatlandırılan Modeller Listesi
-
-Aşağıdaki modeller sistem tarafından tanınır ve kendi resmi birim fiyatları (1 Milyon Token başına USD) üzerinden hesaplanır:
-
-*   **Google Gemini:**
-    *   `gemini-1.5-flash` (Girdi: $0.075, Çıktı: $0.30)
-    *   `gemini-1.5-pro` (Girdi: $1.25, Çıktı: $5.00)
-    *   `gemini-1.0-pro` (Girdi: $0.50, Çıktı: $1.50)
-*   **Anthropic Claude:**
-    *   `claude-3-5-sonnet` (Girdi: $3.00, Çıktı: $15.00)
-    *   `claude-3-opus` (Girdi: $15.00, Çıktı: $75.00)
-    *   `claude-3-haiku` (Girdi: $0.25, Çıktı: $1.25)
-*   **OpenAI:**
-    *   `gpt-4o` (Girdi: $5.00, Çıktı: $15.00)
-    *   `gpt-4o-mini` (Girdi: $0.15, Çıktı: $0.60)
-    *   `gpt-4-turbo` (Girdi: $10.00, Çıktı: $30.00)
-    *   `gpt-3.5-turbo` (Girdi: $0.50, Çıktı: $1.50)
-*   **OpenRouter / Açık Kaynak / Diğerleri:**
-    *   `llama-3.1-405b` (Girdi: $2.66, Çıktı: $2.66)
-    *   `llama-3.1-70b` (Girdi: $0.52, Çıktı: $0.75)
-    *   `llama-3.1-8b` (Girdi: $0.055, Çıktı: $0.055)
-    *   `mixtral-8x7b` (Girdi: $0.24, Çıktı: $0.24)
-    *   `mistral-large` (Girdi: $2.00, Çıktı: $6.00)
-    *   `command-r-plus` (Girdi: $2.50, Çıktı: $10.00)
-    *   `deepseek-coder` / `deepseek-chat` (Girdi: $0.14, Çıktı: $0.28)
-*   **Bilinmeyen / Özel Model (Fallback):**
-    *   Model ismi yukarıdakilerden biriyle eşleşmiyorsa varsayılan oran (Girdi: $1.00, Çıktı: $3.00) ile hesaplanır.
-
-> [!NOTE]
-> Eşleştirme algoritması model ismindeki noktaları otomatik temizler (`llama-3.1` -> `llama-3-1` olur) ve OpenRouter prefixlerini (Örn: `openrouter/anthropic/claude-3.5-sonnet` gibi) otomatik olarak doğru model fiyatıyla eşleştirir.
-
----
-
-### 🐙 Hermes-Agent Entegrasyonu
-
-Hermes-Agent üzerinde çalışan bir ajanın token harcamasını ve uptime bilgisini kaydetmek için, ajanın döngüsel araç (tool) kullanımı veya yanıt üretme adımında `/api/log/token` ve `/api/log/ping` uç noktalarına bildirim yollayabilirsiniz:
-
-```javascript
-// Hermes Coder Agent içinde LLM çağrısından sonra tetiklenen loglama fonksiyonu
-async function logHermesStep(llmResponse, modelName = 'openrouter/meta/llama-3.1-70b') {
-  const agentId = 'hermes-coder-agent';
-  
-  // 1. Uptime pingi gönder
-  await fetch('http://localhost:3000/api/log/ping', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      agentId,
-      name: 'Hermes Lead Coder',
-      role: 'Software Architecture & Development'
-    })
-  });
-
-  // 2. Token harcamasını gönder
-  if (llmResponse.usage) {
-    await fetch('http://localhost:3000/api/log/token', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        agentId,
-        model: modelName,
-        inputTokens: llmResponse.usage.prompt_tokens,
-        outputTokens: llmResponse.usage.completion_tokens
-      })
-    });
-  }
+* **URL:** `http://localhost:3000/api/log/ping`
+* **Gövde (JSON):**
+```json
+{
+  "agentId": "devops-agent",
+  "name": "DevOps Engineer Agent",
+  "role": "DevOps & Infrastructure",
+  "status": "ACTIVE"
 }
 ```
 
 ---
 
-### 📎 Paperclip Altındaki Ajanların Entegrasyonu
+### 2. Token & Maliyet Kaydı (`POST /api/log/token`)
+Ajan LLM çağrısı yaptıktan sonra harcanan token sayılarını bildirir. Sistem resmi USD birim fiyatı üzerinden anında maliyet hesabı yapar.
 
-Paperclip çatısında çalışan alt ajanların (heartbeat ve model pinglemesi) izlenmesi için, Paperclip execution context veya middleware katmanına aşağıdaki entegrasyonu ekleyebilirsiniz:
+* **URL:** `http://localhost:3000/api/log/token`
+* **Gövde (JSON):**
+```json
+{
+  "agentId": "devops-agent",
+  "model": "openrouter/meta/llama-3.1-70b",
+  "inputTokens": 1500,
+  "outputTokens": 450
+}
+```
+
+---
+
+### 3. Ajan Durdurma ve Hata Bildirimi (`POST /api/log/status`)
+Ajan görevini tamamladığında (`PASSIVE`) veya bir hata ile durduğunda (`ERROR`) çağrılır. Süre sayacını kilitler.
+
+* **URL:** `http://localhost:3000/api/log/status`
+* **Başarılı Bitiş / Pasif Gövdesi:**
+```json
+{
+  "agentId": "devops-agent",
+  "status": "PASSIVE"
+}
+```
+* **Hata Bildirimi Gövdesi:**
+```json
+{
+  "agentId": "devops-agent",
+  "status": "ERROR",
+  "error": "OpenRouter API Timeout: Connection refused after 30s."
+}
+```
+
+---
+
+## 💻 Hazır Entegrasyon Kodları
+
+### TypeScript / JavaScript (Paperclip / Hermes Agent İçin)
+
+```typescript
+import axios from 'axios';
+
+const AGENT_PING_URL = 'http://localhost:3000';
+
+export class AgentPingService {
+  // 1. Ajanı Başlat
+  static async start(agentId: string, name: string, role: string) {
+    await axios.post(`${AGENT_PING_URL}/api/log/ping`, {
+      agentId, name, role, status: 'ACTIVE'
+    });
+  }
+
+  // 2. Token Kaydet
+  static async logTokens(agentId: string, model: string, inputTokens: number, outputTokens: number) {
+    await axios.post(`${AGENT_PING_URL}/api/log/token`, {
+      agentId, model, inputTokens, outputTokens
+    });
+  }
+
+  // 3. Durdur veya Hata Bildir
+  static async stop(agentId: string, status: 'PASSIVE' | 'ERROR' = 'PASSIVE', error?: string) {
+    await axios.post(`${AGENT_PING_URL}/api/log/status`, {
+      agentId, status, error
+    });
+  }
+}
+```
+
+### Python İstemci Örneği
 
 ```python
 import requests
 
-MONITOR_URL = "http://localhost:3000"
-AGENT_ID = "paperclip-qa-agent"
+PING_URL = "http://localhost:3000"
 
-def paperclip_post_execution_hook(run_metadata):
-    """
-    Paperclip agent adımı tamamlandığında tetiklenen kanca (hook)
-    """
-    # Uptime bildirim gönderimi
-    requests.post(f"{MONITOR_URL}/api/log/ping", json={
-        "agentId": AGENT_ID,
-        "name": "Paperclip QA Inspector",
-        "role": "Quality Assurance & Code Compliance"
-    })
+def start_agent(agent_id, name, role):
+    requests.post(f"{PING_URL}/api/log/ping", json={"agentId": agent_id, "name": name, "role": role, "status": "ACTIVE"})
 
-    # Token harcaması loglaması
-    # run_metadata içinden kullanılan modeli ve harcanan tokenları parse edin:
-    model = run_metadata.get("model", "claude-3-5-sonnet")
-    input_tokens = run_metadata.get("usage", {}).get("input_tokens", 0)
-    output_tokens = run_metadata.get("usage", {}).get("output_tokens", 0)
+def log_tokens(agent_id, model, input_tokens, output_tokens):
+    requests.post(f"{PING_URL}/api/log/token", json={"agentId": agent_id, "model": model, "inputTokens": input_tokens, "outputTokens": output_tokens})
 
-    requests.post(f"{MONITOR_URL}/api/log/token", json={
-        "agentId": AGENT_ID,
-        "model": model,
-        "inputTokens": input_tokens,
-        "outputTokens": output_tokens
-    })
+def stop_agent(agent_id, status="PASSIVE", error_msg=None):
+    requests.post(f"{PING_URL}/api/log/status", json={"agentId": agent_id, "status": status, "error": error_msg})
 ```
 
+---
+
+## 📊 Desteklenen ve Fiyatlandırılan Modeller
+
+Agent-Ping popüler tüm dil modellerini ve OpenRouter modellerini tanır:
+
+*   **Google Gemini:** `gemini-1.5-flash`, `gemini-1.5-pro`, `gemini-1.0-pro`
+*   **Anthropic Claude:** `claude-3-5-sonnet`, `claude-3-opus`, `claude-3-haiku`
+*   **OpenAI:** `gpt-4o`, `gpt-4o-mini`, `gpt-4-turbo`, `gpt-3.5-turbo`
+*   **OpenRouter / Açık Kaynak:** `llama-3.1-405b`, `llama-3.1-70b`, `llama-3.1-8b`, `deepseek-chat`, `deepseek-coder`, `mistral-large`, `mixtral-8x7b`, `command-r-plus`
+*   **Bilinmeyen Modeller:** Otomatik fallback tarifesi üzerinden hesaplanır.
+
+---
+
+## 📜 Lisans
+
+MIT License © 2026 Agent-Ping Contributors

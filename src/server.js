@@ -11,6 +11,26 @@ const { Pool } = pg;
 const app = express();
 app.use(express.json());
 
+// Global API Request Logger Middleware
+app.use((req, res, next) => {
+  if (req.path.startsWith('/api')) {
+    const start = Date.now();
+    const timeStr = new Date().toLocaleTimeString();
+    const bodyInfo = req.body && Object.keys(req.body).length > 0 
+      ? ` | Gövde: ${JSON.stringify(req.body)}` 
+      : '';
+
+    console.log(`[HTTP API] 📥 [${timeStr}] ${req.method} ${req.originalUrl}${bodyInfo}`);
+
+    res.on('finish', () => {
+      const duration = Date.now() - start;
+      const statusIcon = res.statusCode >= 400 ? '❌' : '✅';
+      console.log(`[HTTP API] 📤 [${timeStr}] ${statusIcon} ${req.method} ${req.originalUrl} -> HTTP ${res.statusCode} (${duration}ms)`);
+    });
+  }
+  next();
+});
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // Serve static frontend files
@@ -63,8 +83,20 @@ async function initDb() {
         name VARCHAR(100) NOT NULL,
         role VARCHAR(100),
         last_active TIMESTAMPTZ NOT NULL,
-        status VARCHAR(50) NOT NULL
+        status VARCHAR(50) NOT NULL,
+        start_time TIMESTAMPTZ,
+        end_time TIMESTAMPTZ,
+        duration_seconds INTEGER DEFAULT 0,
+        error_details TEXT
       )
+    `);
+
+    // Ensure columns exist if table was already created
+    await client.query(`
+      ALTER TABLE agents ADD COLUMN IF NOT EXISTS start_time TIMESTAMPTZ;
+      ALTER TABLE agents ADD COLUMN IF NOT EXISTS end_time TIMESTAMPTZ;
+      ALTER TABLE agents ADD COLUMN IF NOT EXISTS duration_seconds INTEGER DEFAULT 0;
+      ALTER TABLE agents ADD COLUMN IF NOT EXISTS error_details TEXT;
     `);
 
     // 4. token_logs
@@ -197,7 +229,7 @@ async function getMonitoredTargets() {
 
 // Core diagnostics pipeline runner
 async function executeHealthCheck() {
-  console.log(`[Monitor Server] Executing scheduled health diagnostics...`);
+  console.log(`[Monitor Server] 🔄 Periyodik sağlık teşhisi ve ajan denetimi başlatılıyor...`);
   try {
     const targets = await getMonitoredTargets();
     const report = await heartbeat.runDiagnostics(targets, config.telegram.botToken);
@@ -205,6 +237,8 @@ async function executeHealthCheck() {
     // Check registered agents status from MultiAgentMonitor
     const agentUptimeThreshold = 180000; // 3 minutes timeout for active agent ping
     const auditReport = agentMonitor.checkAllStatuses(agentUptimeThreshold);
+
+    console.log(`[Monitor Server] 🤖 Ajan Denetimi: Toplam ${auditReport.totalAgents} Kayıtlı Ajan | ${auditReport.unresponsiveCount} Cevapsız/Zaman Aşımı`);
 
     // Save report cache
     cachedStatusReport = {
@@ -229,11 +263,26 @@ async function executeHealthCheck() {
     // 2. Synchronize agent status changes back to agents table in database
     for (const [id, agent] of Object.entries(agentMonitor.agents)) {
       await pool.query(`
-        INSERT INTO agents (id, name, role, last_active, status)
-        VALUES ($1, $2, $3, $4, $5)
+        INSERT INTO agents (id, name, role, last_active, status, start_time, end_time, duration_seconds, error_details)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
         ON CONFLICT (id) DO UPDATE
-        SET status = EXCLUDED.status
-      `, [id, agent.name, agent.role, new Date(agent.lastActive), agent.status]);
+        SET status = EXCLUDED.status,
+            last_active = EXCLUDED.last_active,
+            start_time = COALESCE(agents.start_time, EXCLUDED.start_time),
+            end_time = EXCLUDED.end_time,
+            duration_seconds = EXCLUDED.duration_seconds,
+            error_details = EXCLUDED.error_details
+      `, [
+        id, 
+        agent.name, 
+        agent.role, 
+        new Date(agent.lastActive), 
+        agent.status,
+        agent.startTime ? new Date(agent.startTime) : null,
+        agent.endTime ? new Date(agent.endTime) : null,
+        agent.durationSeconds || 0,
+        agent.errorDetails || null
+      ]);
     }
     
     // Evaluate status changes & trigger alerts
@@ -319,15 +368,21 @@ app.get('/api/data', async (req, res) => {
     
     const alertRes = await pool.query('SELECT type, subject, details, timestamp FROM alerts ORDER BY timestamp DESC LIMIT 50');
     
-    const agentRes = await pool.query('SELECT id, name, role, last_active as "lastActive", status FROM agents');
+    const agentRes = await pool.query('SELECT id, name, role, last_active as "lastActive", status, start_time as "startTime", end_time as "endTime", duration_seconds as "durationSeconds", error_details as "errorDetails" FROM agents ORDER BY id ASC');
     
     const agentsMap = {};
     agentRes.rows.forEach(row => {
+      // Prioritize in-memory state if available for live accuracy
+      const liveAgent = agentMonitor.agents[row.id];
       agentsMap[row.id] = {
         name: row.name,
         role: row.role,
-        lastActive: row.lastActive.getTime(), // Convert to epoch ms for frontend
-        status: row.status
+        lastActive: liveAgent?.lastActive || (row.lastActive ? row.lastActive.getTime() : Date.now()),
+        startTime: liveAgent?.startTime || (row.startTime ? row.startTime.getTime() : (row.lastActive ? row.lastActive.getTime() : Date.now())),
+        endTime: liveAgent?.endTime || (row.endTime ? row.endTime.getTime() : null),
+        durationSeconds: liveAgent ? (liveAgent.durationSeconds || 0) : (row.durationSeconds || 0),
+        errorDetails: liveAgent?.errorDetails || row.errorDetails || null,
+        status: liveAgent?.status || row.status
       };
     });
 
@@ -400,37 +455,120 @@ app.delete('/api/config/llms/:id', async (req, res) => {
 
 // 5. Agent Reporting Endpoints
 app.post('/api/log/ping', async (req, res) => {
-  const { agentId, name, role } = req.body;
+  const { agentId, name, role, status = 'ACTIVE', error, errorDetails } = req.body;
   if (!agentId) {
     return res.status(400).json({ error: 'Missing agentId' });
   }
 
+  const normalizedStatus = status.toUpperCase();
+  const errMessage = error || errorDetails || null;
+
   // Register heartbeat in MultiAgentMonitor (in-memory state machine)
-  agentMonitor.pingAgent(agentId);
+  agentMonitor.pingAgent(agentId, normalizedStatus, errMessage);
   if (name) agentMonitor.agents[agentId].name = name;
   if (role) agentMonitor.agents[agentId].role = role;
+
+  const agent = agentMonitor.agents[agentId];
 
   try {
     // Upsert agent in PostgreSQL
     await pool.query(`
-      INSERT INTO agents (id, name, role, last_active, status)
-      VALUES ($1, $2, $3, $4, $5)
+      INSERT INTO agents (id, name, role, last_active, status, start_time, end_time, duration_seconds, error_details)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
       ON CONFLICT (id) DO UPDATE
-      SET name = EXCLUDED.name,
-          role = EXCLUDED.role,
+      SET name = COALESCE(EXCLUDED.name, agents.name),
+          role = COALESCE(EXCLUDED.role, agents.role),
           last_active = EXCLUDED.last_active,
-          status = EXCLUDED.status
+          status = EXCLUDED.status,
+          start_time = COALESCE(agents.start_time, EXCLUDED.start_time),
+          end_time = EXCLUDED.end_time,
+          duration_seconds = EXCLUDED.duration_seconds,
+          error_details = EXCLUDED.error_details
     `, [
       agentId,
-      agentMonitor.agents[agentId].name,
-      agentMonitor.agents[agentId].role,
-      new Date(agentMonitor.agents[agentId].lastActive),
-      agentMonitor.agents[agentId].status
+      agent.name,
+      agent.role,
+      new Date(agent.lastActive),
+      agent.status,
+      agent.startTime ? new Date(agent.startTime) : null,
+      agent.endTime ? new Date(agent.endTime) : null,
+      agent.durationSeconds || 0,
+      agent.errorDetails || null
     ]);
 
-    res.json({ status: 'ACK', agent: agentMonitor.agents[agentId] });
+    // If status is ERROR or CRITICAL, send alert
+    if (normalizedStatus === 'ERROR' || normalizedStatus === 'CRITICAL') {
+      const now = new Date();
+      const alertMsg = `🚨 **Agent Error Alert**\n**Ajan:** ${agent.name} (${agentId})\n**Hata:** ${errMessage || 'Bilinmeyen hata ile durduruldu.'}\n**Çalışma Süresi:** ${agent.durationSeconds} sn\n**Zaman:** ${now.toISOString()}`;
+      await publisher.publish(alertMsg);
+      await pool.query(`
+        INSERT INTO alerts (type, subject, details, timestamp)
+        VALUES ($1, $2, $3, $4)
+      `, ['AGENT_ERROR', agent.name, errMessage || 'Ajan hata vererek durdu.', now]);
+    }
+
+    res.json({ status: 'ACK', agent });
   } catch (err) {
     console.error('Error logging ping to PostgreSQL:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Explicit status/stop/error endpoint
+app.post('/api/log/status', async (req, res) => {
+  const { agentId, name, role, status = 'PASSIVE', error, errorDetails } = req.body;
+  const normalizedStatus = status.toUpperCase();
+  const errMessage = error || errorDetails || null;
+
+  console.log(`[API: /api/log/status] 📥 Durum Güncelleme İsteği Alındı -> Ajan ID: '${agentId || 'TANIMSIZ'}', İstenen Durum: [${normalizedStatus}]${errMessage ? `, Hata: '${errMessage}'` : ''}`);
+
+  if (!agentId) {
+    console.warn(`[API: /api/log/status] ⚠️ İstek reddedildi: 'agentId' alanı eksik!`);
+    return res.status(400).json({ error: 'Missing agentId' });
+  }
+
+  agentMonitor.stopAgent(agentId, normalizedStatus, errMessage);
+  if (name) agentMonitor.agents[agentId].name = name;
+  if (role) agentMonitor.agents[agentId].role = role;
+
+  const agent = agentMonitor.agents[agentId];
+
+  try {
+    await pool.query(`
+      INSERT INTO agents (id, name, role, last_active, status, start_time, end_time, duration_seconds, error_details)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      ON CONFLICT (id) DO UPDATE
+      SET status = EXCLUDED.status,
+          last_active = EXCLUDED.last_active,
+          end_time = EXCLUDED.end_time,
+          duration_seconds = EXCLUDED.duration_seconds,
+          error_details = EXCLUDED.error_details
+    `, [
+      agentId,
+      agent.name,
+      agent.role,
+      new Date(agent.lastActive),
+      agent.status,
+      agent.startTime ? new Date(agent.startTime) : null,
+      agent.endTime ? new Date(agent.endTime) : null,
+      agent.durationSeconds || 0,
+      agent.errorDetails || null
+    ]);
+
+    if (normalizedStatus === 'ERROR' || normalizedStatus === 'CRITICAL') {
+      const now = new Date();
+      const alertMsg = `🚨 **Agent Error Alert**\n**Ajan:** ${agent.name} (${agentId})\n**Hata:** ${errMessage || 'Bilinmeyen hata ile durduruldu.'}\n**Çalışma Süresi:** ${agent.durationSeconds} sn\n**Zaman:** ${now.toISOString()}`;
+      await publisher.publish(alertMsg);
+      await pool.query(`
+        INSERT INTO alerts (type, subject, details, timestamp)
+        VALUES ($1, $2, $3, $4)
+      `, ['AGENT_ERROR', agent.name, errMessage || 'Ajan hata vererek durdu.', now]);
+    }
+
+    console.log(`[API: /api/log/status] ✅ Başarıyla kaydedildi -> Ajan: '${agent.name}', Durum: [${agent.status}], Süre: ${agent.durationSeconds} sn`);
+    res.json({ status: 'ACK', agent });
+  } catch (err) {
+    console.error('Error logging status to PostgreSQL:', err);
     res.status(500).json({ error: err.message });
   }
 });
@@ -483,12 +621,16 @@ async function initStartup() {
     await initDb();
     
     // Rehydrate MultiAgentMonitor memory with active DB items
-    const res = await pool.query('SELECT id, name, role, last_active as "lastActive", status FROM agents');
+    const res = await pool.query('SELECT id, name, role, last_active as "lastActive", status, start_time as "startTime", end_time as "endTime", duration_seconds as "durationSeconds", error_details as "errorDetails" FROM agents');
     res.rows.forEach(agent => {
       agentMonitor.agents[agent.id] = {
         name: agent.name,
         role: agent.role,
-        lastActive: agent.lastActive.getTime(),
+        lastActive: agent.lastActive ? agent.lastActive.getTime() : Date.now(),
+        startTime: agent.startTime ? agent.startTime.getTime() : (agent.lastActive ? agent.lastActive.getTime() : Date.now()),
+        endTime: agent.endTime ? agent.endTime.getTime() : null,
+        durationSeconds: agent.durationSeconds || 0,
+        errorDetails: agent.errorDetails || null,
         status: agent.status
       };
       previousHealthState[agent.id] = agent.status;

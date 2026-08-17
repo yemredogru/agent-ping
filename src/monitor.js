@@ -133,7 +133,7 @@ export class Heartbeat {
   }
 
   async runDiagnostics(targets = [], fallbackApiKey = '') {
-    console.log(`[Heartbeat] Running diagnostics...`);
+    console.log(`[Heartbeat] 🩺 Sistem ve LLM sağlık teşhisi başlatılıyor...`);
     const toolsResult = this.checkTools();
     const memoryResult = this.checkMemory();
 
@@ -145,11 +145,15 @@ export class Heartbeat {
       for (const target of targets) {
         const res = await this.checkLLMTarget(target);
         llmResults.push(res);
+        const icon = res.status === 'OK' ? '🟢' : '🔴';
+        console.log(`[Heartbeat] ${icon} LLM Monitör: '${res.name}' (${res.type.toUpperCase()}) -> Durum: ${res.status} | Gecikme: ${res.latencyMs || 0}ms`);
       }
     }
 
     const allLlmsHealthy = llmResults.every(r => r.status === 'OK');
     const isAllOk = allLlmsHealthy && toolsResult.status === 'OK' && memoryResult.status !== 'CRITICAL';
+
+    console.log(`[Heartbeat] 📊 Teşhis Tamamlandı: Sistem: ${isAllOk ? 'SAĞLIKLI (OK)' : 'UYARI (DEGRADED)'} | Bellek: ${memoryResult.freeMemoryGB}GB Boş / ${memoryResult.totalMemoryGB}GB | Shell: ${toolsResult.status}`);
 
     return {
       timestamp: new Date().toISOString(),
@@ -231,28 +235,68 @@ export class DeadlockDetector {
  */
 export class MultiAgentMonitor {
   constructor() {
-    this.agents = {}; // agentId -> { name, role, lastActive, status }
+    this.agents = {}; // agentId -> { name, role, lastActive, status, startTime, endTime, durationSeconds, errorDetails }
   }
 
-  registerAgent(agentId, name, role) {
+  registerAgent(agentId, name, role, status = 'ACTIVE') {
+    const now = Date.now();
     this.agents[agentId] = {
       name,
       role,
-      lastActive: Date.now(),
-      status: 'ACTIVE'
+      lastActive: now,
+      startTime: now,
+      endTime: null,
+      durationSeconds: 0,
+      status: status,
+      errorDetails: null
     };
-    console.log(`[MultiAgentMonitor] Registered sub-agent: ${name} (${role}) [ID: ${agentId}]`);
+    console.log(`[MultiAgentMonitor] Registered sub-agent: ${name} (${role}) [ID: ${agentId}, Status: ${status}]`);
   }
 
-  pingAgent(agentId) {
+  pingAgent(agentId, status = 'ACTIVE', errorDetails = null) {
+    const now = Date.now();
     if (!this.agents[agentId]) {
-      this.registerAgent(agentId, `Agent-${agentId}`, 'GenericWorker');
+      this.registerAgent(agentId, `Agent-${agentId}`, 'GenericWorker', status);
     }
 
     const agent = this.agents[agentId];
-    agent.lastActive = Date.now();
-    agent.status = 'ACTIVE';
-    console.log(`[MultiAgentMonitor] Heartbeat ping received from sub-agent '${agent.name}'`);
+    const previousStatus = agent.status;
+    agent.lastActive = now;
+
+    if (status === 'ACTIVE') {
+      if (agent.status !== 'ACTIVE') {
+        agent.startTime = now;
+        agent.endTime = null;
+      }
+      agent.status = 'ACTIVE';
+      agent.errorDetails = null;
+    } else {
+      agent.status = status;
+      agent.endTime = now;
+      agent.errorDetails = errorDetails;
+      if (agent.startTime) {
+        agent.durationSeconds = Math.max(1, Math.round((agent.endTime - agent.startTime) / 1000));
+      }
+    }
+
+    console.log(`[MultiAgentMonitor] 📢 '${agent.name}' (${agentId}) için '${status}' durum isteği alındı. Önceki Durum: [${previousStatus}] -> Mevcut Durum: [${agent.status}]${agent.durationSeconds ? ` | Çalışma Süresi: ${agent.durationSeconds} sn` : ''}${errorDetails ? ` | Hata: ${errorDetails}` : ''}`);
+  }
+
+  stopAgent(agentId, status = 'PASSIVE', errorDetails = null) {
+    const now = Date.now();
+    if (!this.agents[agentId]) {
+      this.registerAgent(agentId, `Agent-${agentId}`, 'GenericWorker', status);
+    }
+    const agent = this.agents[agentId];
+    const previousStatus = agent.status;
+    agent.lastActive = now;
+    agent.status = status;
+    agent.endTime = now;
+    agent.errorDetails = errorDetails;
+    if (agent.startTime) {
+      agent.durationSeconds = Math.max(1, Math.round((agent.endTime - agent.startTime) / 1000));
+    }
+    console.log(`[MultiAgentMonitor] ⏹️ '${agent.name}' (${agentId}) sonlandırma isteği işlendi. Önceki Durum: [${previousStatus}] -> Yeni Durum: [${agent.status}] | Toplam Süre: ${agent.durationSeconds} sn${errorDetails ? ` | Hata: ${errorDetails}` : ''}`);
   }
 
   checkAllStatuses(timeoutMs = 90000) {
@@ -260,16 +304,21 @@ export class MultiAgentMonitor {
     const unresponsiveList = [];
 
     Object.entries(this.agents).forEach(([id, agent]) => {
-      const elapsed = now - agent.lastActive;
+      // Only transition to UNRESPONSIVE or CRITICAL if the agent was expected to be ACTIVE
+      if (agent.status === 'ACTIVE') {
+        const elapsed = now - agent.lastActive;
 
-      if (elapsed > timeoutMs * 2) {
-        agent.status = 'CRITICAL';
-        unresponsiveList.push({ id, ...agent, elapsedMs: elapsed });
-      } else if (elapsed > timeoutMs) {
-        agent.status = 'UNRESPONSIVE';
-        unresponsiveList.push({ id, ...agent, elapsedMs: elapsed });
-      } else {
-        agent.status = 'ACTIVE';
+        if (elapsed > timeoutMs * 2) {
+          agent.status = 'CRITICAL';
+          agent.endTime = now;
+          if (agent.startTime) {
+            agent.durationSeconds = Math.round((agent.endTime - agent.startTime) / 1000);
+          }
+          unresponsiveList.push({ id, ...agent, elapsedMs: elapsed });
+        } else if (elapsed > timeoutMs) {
+          agent.status = 'UNRESPONSIVE';
+          unresponsiveList.push({ id, ...agent, elapsedMs: elapsed });
+        }
       }
     });
 

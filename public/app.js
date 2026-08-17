@@ -157,13 +157,30 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  // Format duration in seconds to human readable string (e.g. 45 sn, 2 dk 10 sn, 1 sa 5 dk)
+  function formatDuration(seconds) {
+    if (seconds === undefined || seconds === null || seconds < 0) return '0 sn';
+    const s = Math.floor(seconds);
+    const hrs = Math.floor(s / 3600);
+    const mins = Math.floor((s % 3600) / 60);
+    const secs = s % 60;
+
+    const parts = [];
+    if (hrs > 0) parts.push(`${hrs} sa`);
+    if (mins > 0) parts.push(`${mins} dk`);
+    if (secs > 0 || parts.length === 0) parts.push(`${secs} sn`);
+    return parts.join(' ');
+  }
+
+  let currentAgentsMap = {};
+
   // UPDATE KPIs
   function updateOverviewKPIs(status, data) {
     const agents = Object.values(data.agents || {});
-    const inactiveCount = agents.filter(a => a.status === 'OFFLINE' || a.status === 'UNRESPONSIVE').length;
+    const inactiveCount = agents.filter(a => a.status !== 'ACTIVE').length;
     
     document.getElementById('kpi-agents-count').textContent = agents.length;
-    document.getElementById('kpi-agents-inactive').textContent = `${inactiveCount} Pasif / Çevrimdışı`;
+    document.getElementById('kpi-agents-inactive').textContent = `${inactiveCount} Pasif / Beklemede`;
 
     const llms = status.checks?.llms || [];
     const offlineLlmsCount = llms.filter(l => l.status !== 'OK').length;
@@ -185,7 +202,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const systemStatusText = document.getElementById('system-running-status');
     const indicator = document.querySelector('.pulse-dot');
     
-    const hasCriticalIssues = offlineLlmsCount > 0 || inactiveCount > 0;
+    const hasCriticalIssues = offlineLlmsCount > 0 || agents.some(a => a.status === 'ERROR' || a.status === 'CRITICAL');
     if (hasCriticalIssues) {
       systemStatusText.textContent = 'Derece Kaybı (Degraded)';
       if (indicator) indicator.className = 'pulse-dot orange';
@@ -290,39 +307,79 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // UPDATE AGENT REGISTRY TABLE
   function updateAgentTable(agents = {}, report = {}) {
+    currentAgentsMap = agents;
     const body = document.getElementById('agents-table-body');
     body.innerHTML = '';
 
-    const agentList = Object.values(agents);
+    const agentList = Object.entries(agents).map(([id, agent]) => ({ id, ...agent }));
 
     if (agentList.length === 0) {
-      body.innerHTML = `<tr><td colspan="5" class="text-center">Kayıtlı ajan bulunmuyor. Ajanlarınızı bu adrese ping gönderecek şekilde entegre edin.</td></tr>`;
+      body.innerHTML = `<tr><td colspan="7" class="text-center">Kayıtlı ajan bulunmuyor. Ajanlarınızı bu adrese ping gönderecek şekilde entegre edin.</td></tr>`;
       return;
     }
 
-    agentList.forEach(agent => {
+    const now = Date.now();
+
+    agentList.forEach((agent, index) => {
       const tr = document.createElement('tr');
-      const activeTime = new Date(agent.lastActive).toLocaleString();
+      const activeTime = new Date(agent.lastActive).toLocaleTimeString();
       
+      // Calculate real-time duration
+      let durationHtml = '';
+      if (agent.status === 'ACTIVE') {
+        const start = agent.startTime || agent.lastActive;
+        const elapsedSecs = Math.max(1, Math.floor((now - start) / 1000));
+        durationHtml = `<span class="duration-badge active" data-agent-id="${agent.id}" data-start-time="${start}"><i class="ri-timer-flash-line"></i> <span class="duration-counter">${formatDuration(elapsedSecs)}</span> (Çalışıyor)</span>`;
+      } else if (agent.status === 'ERROR') {
+        const duration = agent.durationSeconds || (agent.endTime && agent.startTime ? Math.floor((agent.endTime - agent.startTime) / 1000) : 0);
+        durationHtml = `<span class="duration-badge error"><i class="ri-error-warning-line"></i> ${formatDuration(duration)} (Hata)</span>`;
+      } else {
+        const duration = agent.durationSeconds || (agent.endTime && agent.startTime ? Math.floor((agent.endTime - agent.startTime) / 1000) : 0);
+        durationHtml = `<span class="duration-badge stopped"><i class="ri-time-line"></i> ${formatDuration(duration)}</span>`;
+      }
+
       let statusBadge = '';
       if (agent.status === 'ACTIVE') {
-        statusBadge = '<span class="status-indicator-badge status-ok">ÇEVRİMİÇİ (ACTIVE)</span>';
+        statusBadge = '<span class="status-indicator-badge status-ok"><i class="ri-play-circle-fill"></i> AKTİF</span>';
+      } else if (agent.status === 'PASSIVE' || agent.status === 'STOPPED' || agent.status === 'COMPLETED') {
+        statusBadge = '<span class="status-indicator-badge status-passive"><i class="ri-pause-circle-line"></i> PASİF / DURDU</span>';
+      } else if (agent.status === 'ERROR') {
+        const tooltip = agent.errorDetails ? `title="${agent.errorDetails.replace(/"/g, '&quot;')}"` : '';
+        statusBadge = `<span class="status-indicator-badge status-critical" ${tooltip}><i class="ri-alert-fill"></i> HATA VERDİ</span>`;
       } else if (agent.status === 'UNRESPONSIVE') {
-        statusBadge = '<span class="status-indicator-badge status-warning">CEVAPSIZ (TIMEOUT)</span>';
+        statusBadge = '<span class="status-indicator-badge status-warning"><i class="ri-time-line"></i> CEVAPSIZ</span>';
       } else {
-        statusBadge = '<span class="status-indicator-badge status-critical">ÇEVRİMDIŞI (OFFLINE)</span>';
+        statusBadge = '<span class="status-indicator-badge status-critical"><i class="ri-shut-down-line"></i> ÇEVRİMDIŞI</span>';
       }
 
       tr.innerHTML = `
+        <td style="text-align: center;"><span class="seq-num-badge">${index + 1}</span></td>
         <td><code>${agent.id}</code></td>
         <td><strong>${agent.name || agent.id}</strong></td>
         <td>${agent.role || 'Alt Görev Ajanı'}</td>
+        <td>${durationHtml}</td>
         <td>${activeTime}</td>
         <td>${statusBadge}</td>
       `;
       body.appendChild(tr);
     });
   }
+
+  // Real-time ticking interval for running durations (every 1 second)
+  setInterval(() => {
+    const activeCounters = document.querySelectorAll('.duration-badge.active');
+    const now = Date.now();
+    activeCounters.forEach(badge => {
+      const startTime = parseInt(badge.getAttribute('data-start-time'));
+      if (startTime) {
+        const elapsed = Math.max(1, Math.floor((now - startTime) / 1000));
+        const counterSpan = badge.querySelector('.duration-counter');
+        if (counterSpan) {
+          counterSpan.textContent = formatDuration(elapsed);
+        }
+      }
+    });
+  }, 1000);
 
   // UPDATE TOKEN ANALYTICS
   function updateTokenAnalytics(tokenLogs = []) {

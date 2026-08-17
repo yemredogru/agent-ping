@@ -16,7 +16,7 @@
 ---
 
 <details open>
-<summary><h2>🇬🇧 English Documentation (Default)</h2></summary>
+<summary><h2>🇬🇧 English Documentation</h2></summary>
 
 Agent-Ping is a modern, comprehensive **Monitoring, Uptime Tracking, Live Execution Duration & Token/Cost Analytics** platform designed specifically for LLM-based autonomous AI agents (such as Paperclip, Hermes-Agent, AutoGen, and custom multi-agent architectures). Think of it as Datadog or NewRelic tailored for the AI Agent generation.
 

@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Agent-Ping | Gelişmiş Ajan ve LLM Monitör</title>
+  <!-- Google Fonts Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Remix Icons for Dashboard icons -->
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- App Container -->
+  <div class="app-container">
+    
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-logo">
+        <div class="logo-icon"><i class="ri-radar-line"></i></div>
+        <div class="logo-text">
+          <h2>Agent-Ping</h2>
+          <span>Monitoring System</span>
+        </div>
+      </div>
+      
+      <nav class="sidebar-menu">
+        <a href="#overview" class="menu-item active" data-tab="overview">
+          <i class="ri-dashboard-3-line"></i> Genel Durum
+        </a>
+        <a href="#llm-monitors" class="menu-item" data-tab="llms">
+          <i class="ri-cpu-line"></i> LLM Monitörleri
+        </a>
+        <a href="#agent-registry" class="menu-item" data-tab="agents">
+          <i class="ri-robot-2-line"></i> Ajan Kayıtları
+        </a>
+        <a href="#token-analytics" class="menu-item" data-tab="tokens">
+          <i class="ri-copper-coin-line"></i> Token Analitiği
+        </a>
+        <a href="#alerts-history" class="menu-item" data-tab="alerts">
+          <i class="ri-notification-badge-line"></i> Sistem Uyarıları
+        </a>
+      </nav>
+      
+      <div class="sidebar-footer">
+        <div class="pulse-wrapper">
+          <div class="pulse-dot green"></div>
+          <span id="system-running-status">Sistem Çevrimiçi</span>
+        </div>
+        <button id="trigger-diagnostic-btn" class="btn btn-secondary btn-sm">
+          <i class="ri-refresh-line"></i> Elle Test Et
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      
+      <!-- Top Header -->
+      <header class="top-header">
+        <div class="header-title">
+          <h1 id="page-title">Genel Durum</h1>
+          <p id="page-subtitle">Ajan Uptime verileri ve LLM erişilebilirlik grafikleri.</p>
+        </div>
+        <div class="header-actions">
+          <span class="last-updated"><i class="ri-time-line"></i> Son Güncelleme: <strong id="last-update-time">-</strong></span>
+        </div>
+      </header>
+
+      <!-- TAB 1: OVERVIEW -->
+      <section id="tab-overview" class="tab-content active">
+        <!-- KPI Cards Grid -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-icon blue"><i class="ri-robot-2-line"></i></div>
+            <div class="kpi-info">
+              <h3>Kayıtlı Ajanlar</h3>
+              <p class="kpi-value" id="kpi-agents-count">0</p>
+              <span class="kpi-desc" id="kpi-agents-inactive">0 Çevrimdışı</span>
+            </div>
+          </div>
+          
+          <div class="kpi-card">
+            <div class="kpi-icon purple"><i class="ri-pulse-line"></i></div>
+            <div class="kpi-info">
+              <h3>LLM Monitörleri</h3>
+              <p class="kpi-value" id="kpi-llms-count">0</p>
+              <span class="kpi-desc" id="kpi-llms-offline">Hepsi Aktif</span>
+            </div>
+          </div>
+          
+          <div class="kpi-card">
+            <div class="kpi-icon yellow"><i class="ri-copper-coin-line"></i></div>
+            <div class="kpi-info">
+              <h3>Toplam Token Harcaması</h3>
+              <p class="kpi-value" id="kpi-total-tokens">0</p>
+              <span class="kpi-desc" id="kpi-token-cost">$0.00 Toplam Maliyet</span>
+            </div>
+          </div>
+          
+          <div class="kpi-card">
+            <div class="kpi-icon red"><i class="ri-alert-line"></i></div>
+            <div class="kpi-info">
+              <h3>Aktif Uyarılar</h3>
+              <p class="kpi-value" id="kpi-active-alerts">0</p>
+              <span class="kpi-desc">Telegram Bildirimi Aktif</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- System Diagnostic Indicators -->
+        <div class="section-grid">
+          <div class="glass-panel">
+            <div class="panel-header">
+              <h2><i class="ri-server-line"></i> Sistem Sağlık Durumu</h2>
+            </div>
+            <div class="diagnostic-list">
+              <div class="diagnostic-item">
+                <div class="diag-info">
+                  <span class="diag-name">Bellek Kullanımı (Memory Allocations)</span>
+                  <span class="diag-detail" id="diag-memory-details">Yükleniyor...</span>
+                </div>
+                <div class="status-indicator-badge" id="diag-memory-status">OK</div>
+              </div>
+              <div class="diagnostic-item">
+                <div class="diag-info">
+                  <span class="diag-name">Araçlar & Terminal (Bash Shell Execution)</span>
+                  <span class="diag-detail" id="diag-tools-details">Yükleniyor...</span>
+                </div>
+                <div class="status-indicator-badge" id="diag-tools-status">OK</div>
+              </div>
+              <div class="diagnostic-item">
+                <div class="diag-info">
+                  <span class="diag-name">Telegram Entegrasyonu (Alert Publisher)</span>
+                  <span class="diag-detail" id="diag-telegram-details">Kanal bildirimleri açık</span>
+                </div>
+                <div class="status-indicator-badge" id="diag-telegram-status">OK</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-panel">
+            <div class="panel-header">
+              <h2><i class="ri-history-line"></i> Uptime Geçmişi</h2>
+            </div>
+            <div class="uptime-chart-wrapper">
+              <div class="uptime-bar-container" id="uptime-bars-container">
+                <!-- Javascript will inject 40 bars here -->
+              </div>
+              <div class="uptime-summary-row">
+                <span>40 Diagnostic Ölçüm</span>
+                <span id="uptime-percentage-avg">Uptime: 100%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: LLM MONITORS -->
+      <section id="tab-llms" class="tab-content">
+        <div class="panel-actions-row">
+          <h2 class="section-title">Takip Edilen LLM & Servis Adresleri</h2>
+          <button id="open-add-llm-modal" class="btn btn-primary">
+            <i class="ri-add-line"></i> Yeni Adres Ekle
+          </button>
+        </div>
+
+        <div class="glass-panel">
+          <table class="data-table" id="llms-table">
+            <thead>
+              <tr>
+                <th>Servis Adı</th>
+                <th>Servis Tipi</th>
+                <th>API Adresi</th>
+                <th>Uptime Durumu</th>
+                <th>Gecikme (Latency)</th>
+                <th>İşlemler</th>
+              </tr>
+            </thead>
+            <tbody id="llms-table-body">
+              <tr>
+                <td colspan="6" class="text-center">Yükleniyor...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 3: AGENT REGISTRY -->
+      <section id="tab-agents" class="tab-content">
+        <div class="panel-actions-row">
+          <h2 class="section-title">Aktif Çalışan Ajanlar (Agent Registry)</h2>
+        </div>
+
+        <div class="glass-panel">
+          <table class="data-table" id="agents-table">
+            <thead>
+              <tr>
+                <th style="width: 50px; text-align: center;">#</th>
+                <th>Ajan ID</th>
+                <th>Ajan Adı</th>
+                <th>Görevi / Rolü</th>
+                <th>Çalışma Süresi</th>
+                <th>Son Aktiflik</th>
+                <th>Durum</th>
+              </tr>
+            </thead>
+            <tbody id="agents-table-body">
+              <tr>
+                <td colspan="7" class="text-center">Kayıtlı ajan bulunmuyor. Ajanlarınızı bu adrese ping gönderecek şekilde entegre edin.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Deadlock Warning Panel -->
+        <div class="glass-panel warning-panel hidden" id="deadlock-warning-panel">
+          <div class="panel-header text-warning">
+            <h2><i class="ri-alert-fill"></i> Sonsuz Döngü / Deadlock Analizi</h2>
+          </div>
+          <div class="deadlock-details" id="deadlock-details-content">
+            <!-- Details will be injected -->
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: TOKEN ANALYTICS -->
+      <section id="tab-tokens" class="tab-content">
+        <h2 class="section-title">LLM Token Harcamaları & Maliyet Hesaplama</h2>
+        
+        <div class="section-grid">
+          <!-- Stats breakdown -->
+          <div class="glass-panel">
+            <div class="panel-header">
+              <h2><i class="ri-bar-chart-2-line"></i> Ajan Bazlı Token Harcaması</h2>
+            </div>
+            <div class="token-list-group" id="tokens-by-agent">
+              <div class="text-center p-4">Henüz veri yok.</div>
+            </div>
+          </div>
+
+          <div class="glass-panel">
+            <div class="panel-header">
+              <h2><i class="ri-donut-chart-line"></i> Model Bazlı Token Dağılımı</h2>
+            </div>
+            <div class="token-list-group" id="tokens-by-model">
+              <div class="text-center p-4">Henüz veri yok.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Token logs list -->
+        <div class="glass-panel mt-4">
+          <div class="panel-header">
+            <h2><i class="ri-file-list-3-line"></i> Son Token Harcama Kayıtları</h2>
+          </div>
+          <table class="data-table" id="token-logs-table">
+            <thead>
+              <tr>
+                <th>Zaman</th>
+                <th>Ajan ID</th>
+                <th>Kullanılan Model</th>
+                <th>Girdi (Input)</th>
+                <th>Çıktı (Output)</th>
+                <th>Toplam Token</th>
+                <th>Tahmini Maliyet</th>
+              </tr>
+            </thead>
+            <tbody id="token-logs-body">
+              <tr>
+                <td colspan="7" class="text-center">Veri bulunamadı.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 5: ALERTS HISTORY -->
+      <section id="tab-alerts" class="tab-content">
+        <h2 class="section-title">Monitör Uyarı Geçmişi (Telegram Alerts)</h2>
+        <div class="glass-panel">
+          <div class="panel-header">
+            <h2><i class="ri-notification-2-line"></i> Son 50 Uyarı Günlüğü</h2>
+          </div>
+          <div class="alerts-history-list" id="alerts-history-container">
+            <div class="text-center p-4">Gönderilen uyarı kaydı bulunmuyor.</div>
+          </div>
+        </div>
+      </section>
+      
+    </main>
+  </div>
+
+  <!-- ADD LLM TARGET MODAL -->
+  <div class="modal-backdrop" id="add-llm-modal">
+    <div class="modal-box glass-panel">
+      <div class="modal-header">
+        <h2>Yeni LLM / Servis Monitörü Ekle</h2>
+        <button class="close-modal-btn" id="close-llm-modal"><i class="ri-close-line"></i></button>
+      </div>
+      <form id="add-llm-form" class="modal-form">
+        <div class="form-group">
+          <label for="monitor-name">Monitör Adı (Örn: Coder Ajan Gemini)</label>
+          <input type="text" id="monitor-name" required placeholder="Örn: Gemini Pro API">
+        </div>
+        
+        <div class="form-group">
+          <label for="monitor-type">Model / Servis Tipi</label>
+          <select id="monitor-type" required>
+            <option value="gemini">Gemini API</option>
+            <option value="openai">OpenAI API</option>
+            <option value="claude">Anthropic Claude API</option>
+            <option value="custom">Özel Ajan API'si (Custom GET/POST)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="monitor-url">Uç Nokta Adresi (URL) [Boş bırakılırsa standart API adresi kullanılır]</label>
+          <input type="url" id="monitor-url" placeholder="Örn: https://api.openai.com/v1/chat/completions">
+        </div>
+
+        <div class="form-group">
+          <label for="monitor-apikey">API Anahtarı (API Key / Token)</label>
+          <input type="password" id="monitor-apikey" placeholder="Şifreli olarak kaydedilir">
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancel-add-llm">İptal</button>
+          <button type="submit" class="btn btn-primary">Monitörü Ekle</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- JS implementation link -->
+  <script src="app.js"></script>
+</body>
+</html>

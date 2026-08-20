@@ -1,26 +1,53 @@
-# Use a lightweight official Node.js image
-FROM node:20-alpine
+# ==========================================
+# Stage 1: Build & Dependencies (Builder)
+# ==========================================
+FROM node:20-alpine AS builder
 
-# Create and define the application directory
 WORKDIR /app
 
-# Copy package descriptors first to leverage caching layers
+# Copy package management files for layer caching
 COPY package*.json ./
 
-# Install only production dependencies
-RUN npm ci --only=production
+# Install dependencies (ci for exact lockfile reproducible builds)
+RUN npm ci
 
-# Copy application source code and configuration files
+# Copy application source code
 COPY src/ ./src/
 COPY public/ ./public/
 
-# Expose the application port
+# ==========================================
+# Stage 2: Production Runtime (Runner)
+# ==========================================
+FROM node:20-alpine AS runner
+
+WORKDIR /app
+
+# Set production environment variables
+ENV NODE_ENV=production \
+    PORT=3000 \
+    MOCK_MODE=false
+
+# Install security updates and wget for healthchecks
+RUN apk add --no-cache wget
+
+# Create app directory with proper permissions
+RUN chown -R node:node /app
+
+# Copy dependencies and application from builder stage
+COPY --chown=node:node --from=builder /app/package*.json ./
+COPY --chown=node:node --from=builder /app/node_modules ./node_modules
+COPY --chown=node:node --from=builder /app/src ./src
+COPY --chown=node:node --from=builder /app/public ./public
+
+# Run container as unprivileged non-root user
+USER node
+
+# Expose port
 EXPOSE 3000
 
-# Set default production environment variables
-ENV NODE_ENV=production
-ENV PORT=3000
-ENV MOCK_MODE=false
+# Container Healthcheck (pings local HTTP API every 30s)
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD wget --quiet --tries=1 --spider http://localhost:3000/api/status || exit 1
 
-# Start the monitoring server
-CMD ["npm", "start"]
+# Start monitoring server
+CMD ["node", "src/server.js"]

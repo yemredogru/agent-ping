@@ -4,6 +4,7 @@ jspm_packages/
 
 # Local databases and runtime data
 data/
+backups/
 
 # Environment files
 .env

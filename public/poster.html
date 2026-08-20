@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Agent-Ping — Ajan İzleme & Token Analizi</title>
+<title>Agent-Ping — AI Ajan İzleme & Token Analiz Platformu</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
-    font-family: 'Segoe UI', system-ui, sans-serif;
-    background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+    font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+    background: #090a0f;
     color: #e0e0ff;
     min-height: 100vh;
     display: flex;
@@ -18,32 +18,40 @@
   }
   .poster {
     width: 100%;
-    max-width: 900px;
-    background: rgba(255,255,255,0.05);
-    backdrop-filter: blur(20px);
-    border: 1px solid rgba(255,255,255,0.12);
-    border-radius: 24px;
+    max-width: 960px;
+    background: rgba(22, 24, 38, 0.7);
+    backdrop-filter: blur(24px);
+    border: 1px solid rgba(0, 245, 255, 0.2);
+    border-radius: 28px;
     padding: 50px 45px;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    box-shadow: 0 25px 80px rgba(0, 0, 0, 0.7), 0 0 40px rgba(0, 245, 255, 0.1);
+  }
+  .badge-container {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 24px;
   }
   .badge {
     display: inline-block;
     background: linear-gradient(135deg, #00f5ff, #a855f7);
     color: #fff;
     font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 1px;
-    padding: 6px 16px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    padding: 6px 18px;
     border-radius: 20px;
     text-transform: uppercase;
-    margin-bottom: 20px;
+  }
+  .badge-alt {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
   }
   h1 {
-    font-size: 52px;
-    font-weight: 800;
+    font-size: 56px;
+    font-weight: 900;
     line-height: 1.1;
     margin-bottom: 16px;
-    background: linear-gradient(135deg, #00f5ff, #a855f7, #ff006e);
+    background: linear-gradient(135deg, #00f5ff 0%, #a855f7 50%, #ff006e 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
@@ -52,34 +60,56 @@
     font-size: 20px;
     color: #b0b0e0;
     margin-bottom: 36px;
-    line-height: 1.5;
+    line-height: 1.6;
+  }
+  .hero-banner {
+    width: 100%;
+    border-radius: 18px;
+    margin-bottom: 36px;
+    border: 1px solid rgba(0, 245, 255, 0.25);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
   }
   .features {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 16px;
-    margin-bottom: 36px;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+    margin-bottom: 40px;
   }
   .feature {
-    background: rgba(255,255,255,0.04);
-    border: 1px solid rgba(255,255,255,0.08);
-    border-radius: 14px;
-    padding: 20px;
-    transition: transform 0.2s;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 16px;
+    padding: 24px;
+    transition: all 0.3s ease;
   }
-  .feature:hover { transform: translateY(-3px); border-color: rgba(0,245,255,0.3); }
-  .feature .icon { font-size: 28px; margin-bottom: 10px; }
-  .feature h3 { font-size: 15px; margin-bottom: 6px; color: #fff; }
-  .feature p { font-size: 13px; color: #8888b0; line-height: 1.5; }
+  .feature:hover {
+    transform: translateY(-4px);
+    border-color: rgba(0, 245, 255, 0.4);
+    box-shadow: 0 10px 30px rgba(0, 245, 255, 0.1);
+  }
+  .feature .icon { font-size: 32px; margin-bottom: 12px; }
+  .feature h3 { font-size: 17px; margin-bottom: 8px; color: #fff; font-weight: 700; }
+  .feature p { font-size: 14px; color: #9090b8; line-height: 1.5; }
   .stats {
     display: flex;
-    gap: 24px;
-    margin-bottom: 36px;
+    justify-content: space-around;
+    background: rgba(0, 245, 255, 0.03);
+    border: 1px solid rgba(0, 245, 255, 0.12);
+    border-radius: 18px;
+    padding: 24px;
+    margin-bottom: 40px;
     flex-wrap: wrap;
+    gap: 20px;
   }
   .stat { text-align: center; }
-  .stat .num { font-size: 32px; font-weight: 800; color: #00f5ff; }
-  .stat .label { font-size: 12px; color: #7777a0; text-transform: uppercase; letter-spacing: 1px; }
+  .stat .num { font-size: 36px; font-weight: 900; color: #00f5ff; }
+  .stat .label { font-size: 12px; color: #8888b8; text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
+  .actions {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
   .cta {
     display: inline-flex;
     align-items: center;
@@ -87,20 +117,26 @@
     background: linear-gradient(135deg, #00f5ff, #a855f7);
     color: #fff;
     font-size: 16px;
-    font-weight: 700;
-    padding: 14px 32px;
+    font-weight: 800;
+    padding: 16px 36px;
     border-radius: 30px;
     text-decoration: none;
-    transition: transform 0.2s, box-shadow 0.2s;
-    box-shadow: 0 8px 30px rgba(0,245,255,0.3);
+    transition: all 0.3s ease;
+    box-shadow: 0 8px 30px rgba(0, 245, 255, 0.35);
   }
-  .cta:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(168,85,247,0.4); }
+  .cta:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(168, 85, 247, 0.5); }
+  .cta-sec {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    box-shadow: none;
+  }
+  .cta-sec:hover { background: rgba(255, 255, 255, 0.12); box-shadow: none; }
   .footer {
-    margin-top: 30px;
-    padding-top: 20px;
-    border-top: 1px solid rgba(255,255,255,0.08);
-    font-size: 12px;
-    color: #55557a;
+    margin-top: 40px;
+    padding-top: 24px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 13px;
+    color: #66668a;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -112,50 +148,58 @@
 </head>
 <body>
   <div class="poster">
-    <span class="badge">🚀开源项目</span>
+    <div class="badge-container">
+      <span class="badge">🚀 Açık Kaynak Proje</span>
+      <span class="badge badge-alt">v1.0.0</span>
+    </div>
+    
     <h1>Agent-Ping</h1>
     <p class="subtitle">
-      AI 代理（AI Agents）的高级监控、正常运行时间跟踪以及代币/成本分析工具。
-      类似于面向 AI 代理生态的 New Relic 或 Datadog。
+      Otonom Yapay Zeka Ajanları (AI Multi-Agent Ecosystems) için Gelişmiş İzleme, Uptime Takibi, Canlı Çalışma Süresi ve Token/Maliyet Analiz Platformu.
     </p>
 
     <div class="features">
       <div class="feature">
         <div class="icon">⏱️</div>
-        <h3>代理正常运行时间跟踪</h3>
-        <p>通过心跳 ping 机制记录代理的活跃状态和最后活动时间。</p>
+        <h3>Canlı Çalışma Süresi & Uptime</h3>
+        <p>Ajan başladığında süreyi saniye saniye canlı sayar. Tamamlanma veya hatada süreyi kilitler ve aktifliğini izler.</p>
       </div>
       <div class="feature">
         <div class="icon">🧠</div>
-        <h3>LLM 可达性监控</h3>
-        <p>实时监控 Gemini、OpenAI、Claude 及自定义 LLM/API 端点的在线状态和延迟。</p>
+        <h3>LLM Sağlık & Latency Takibi</h3>
+        <p>Gemini, OpenRouter, OpenAI, Claude ve özel LLM uç noktalarını 60 saniyede bir ping'leyip gecikmeyi (ms) ölçer.</p>
       </div>
       <div class="feature">
         <div class="icon">💰</div>
-        <h3>代币与成本分析</h3>
-        <p>汇总输入/输出代币数量，按模型计算成本（USD），并以可视化图表展示。</p>
+        <h3>Token & Maliyet Hesaplama</h3>
+        <p>Girdi ve çıktı token sayılarını toplar, 20+ popüler modelin güncel fiyatlandırması üzerinden tam USD maliyet çıkarır.</p>
       </div>
       <div class="feature">
-        <div class="icon">🔔</div>
-        <h3>Telegram 告警集成</h3>
-        <p>当被监控的 LLM 离线或检测到代理死锁时，即时发送 Telegram 通知。</p>
+        <div class="icon">🚨</div>
+        <h3>Telegram Anlık Anomali Alarmı</h3>
+        <p>LLM erişilemez olduğunda veya bir ajan hata/kilitlenme yaşadığında anında Telegram kanalına detaylı uyarı gönderir.</p>
       </div>
     </div>
 
     <div class="stats">
-      <div class="stat"><div class="num">20+</div><div class="label">支持的模型</div></div>
-      <div class="stat"><div class="num">5</div><div class="label">PostgreSQL 表</div></div>
-      <div class="stat"><div class="num">60s</div><div class="label">监控间隔</div></div>
-      <div class="stat"><div class="num">MIT</div><div class="label">开源协议</div></div>
+      <div class="stat"><div class="num">20+</div><div class="label">Desteklenen LLM Modeli</div></div>
+      <div class="stat"><div class="num">5</div><div class="label">PostgreSQL Tablosu</div></div>
+      <div class="stat"><div class="num">Real-Time</div><div class="label">Glassmorphic GUI</div></div>
+      <div class="stat"><div class="num">MIT</div><div class="label">Açık Kaynak</div></div>
     </div>
 
-    <a class="cta" href="https://github.com/yemredogru/agent-ping" target="_blank">
-      ⭐ 在 GitHub 上查看项目
-    </a>
+    <div class="actions">
+      <a class="cta" href="https://github.com/yemredogru/agent-ping" target="_blank">
+        ⭐ GitHub'da İncele
+      </a>
+      <a class="cta cta-sec" href="https://github.com/yemredogru/agent-ping/blob/main/README.md" target="_blank">
+        📖 Dokümantasyonu Oku
+      </a>
+    </div>
 
     <div class="footer">
       <span>github.com/yemredogru/agent-ping</span>
-      <span>© 2026 Yasar Emre Dogru · MIT License</span>
+      <span>© 2026 Yaşar Emre Doğru · MIT Lisansı</span>
     </div>
   </div>
 </body>

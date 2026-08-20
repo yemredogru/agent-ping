@@ -149,7 +149,17 @@ async function initDb() {
 }
 
 // Pricing constants per 1M tokens in USD
-const PRICING_RATES = {
+export const PRICING_RATES = {
+  // 2026 Flagship & Reasoning Models
+  'claude-3-7-sonnet': { input: 3.00, output: 15.00 },
+  'deepseek-r1': { input: 0.55, output: 2.19 },
+  'deepseek-v3': { input: 0.14, output: 0.28 },
+  'gemini-2-0-flash-thinking': { input: 0.10, output: 0.40 },
+  'gemini-2-0-flash': { input: 0.10, output: 0.40 },
+  'o1': { input: 15.00, output: 60.00 },
+  'o3-mini': { input: 1.10, output: 4.40 },
+  'gpt-4-5-preview': { input: 75.00, output: 150.00 },
+
   // OpenAI Models
   'gpt-4o-mini': { input: 0.15, output: 0.60 },
   'gpt-4o': { input: 5.00, output: 15.00 },
@@ -169,6 +179,7 @@ const PRICING_RATES = {
   'claude-3-sonnet': { input: 3.00, output: 15.00 },
 
   // OpenRouter & Llama Models
+  'llama-3-3-70b': { input: 0.70, output: 0.80 },
   'llama-3-1-405b': { input: 2.66, output: 2.66 },
   'llama-3-1-70b': { input: 0.52, output: 0.75 },
   'llama-3-1-8b': { input: 0.055, output: 0.055 },
@@ -186,18 +197,22 @@ const PRICING_RATES = {
 };
 
 // Calculate cost based on model and token counts
-function calculateTokenCost(model, inputTokens, outputTokens) {
+export function calculateTokenCost(model, inputTokens, outputTokens) {
+  const safeInput = Math.max(0, parseInt(inputTokens) || 0);
+  const safeOutput = Math.max(0, parseInt(outputTokens) || 0);
+  
   // Normalize dots in model names to hyphens (e.g. llama-3.1 -> llama-3-1)
-  const normalizedModel = model.toLowerCase().replace(/\./g, '-');
+  const normalizedModel = (model || '').toLowerCase().replace(/\./g, '-');
   const modelKey = Object.keys(PRICING_RATES).find(key => 
     normalizedModel.includes(key)
   ) || 'default';
   
   const rates = PRICING_RATES[modelKey];
-  const inputCost = (inputTokens / 1000000) * rates.input;
-  const outputCost = (outputTokens / 1000000) * rates.output;
+  const inputCost = (safeInput / 1000000) * rates.input;
+  const outputCost = (safeOutput / 1000000) * rates.output;
   return Number((inputCost + outputCost).toFixed(6));
 }
+
 
 // In-Memory status storage & instances
 const heartbeat = new Heartbeat();
@@ -579,7 +594,10 @@ app.post('/api/log/token', async (req, res) => {
     return res.status(400).json({ error: 'Missing required token log fields (agentId, model, inputTokens, outputTokens)' });
   }
 
-  const cost = calculateTokenCost(model, inputTokens, outputTokens);
+  const safeInput = Math.max(0, parseInt(inputTokens) || 0);
+  const safeOutput = Math.max(0, parseInt(outputTokens) || 0);
+  const totalTokens = safeInput + safeOutput;
+  const cost = calculateTokenCost(model, safeInput, safeOutput);
   const logId = `tok-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`;
   const now = new Date();
 
@@ -591,21 +609,21 @@ app.post('/api/log/token', async (req, res) => {
       logId,
       agentId,
       model,
-      parseInt(inputTokens),
-      parseInt(outputTokens),
-      parseInt(inputTokens) + parseInt(outputTokens),
+      safeInput,
+      safeOutput,
+      totalTokens,
       cost,
       now
     ]);
 
-    console.log(`[Token Tracker] Logged ${parseInt(inputTokens) + parseInt(outputTokens)} tokens for agent '${agentId}' using '${model}' (Cost: $${cost})`);
+    console.log(`[Token Tracker] Logged ${totalTokens} tokens for agent '${agentId}' using '${model}' (Cost: $${cost})`);
     res.status(201).json({
       id: logId,
       agentId,
       model,
-      inputTokens: parseInt(inputTokens),
-      outputTokens: parseInt(outputTokens),
-      totalTokens: parseInt(inputTokens) + parseInt(outputTokens),
+      inputTokens: safeInput,
+      outputTokens: safeOutput,
+      totalTokens,
       cost,
       timestamp: now.toISOString()
     });
@@ -647,11 +665,21 @@ async function initStartup() {
   }
 }
 
-// Start Server
-app.listen(config.port, () => {
-  console.log(`================================================================`);
-  console.log(`🚀 Agent-Ping Advanced Monitor running on http://localhost:${config.port}`);
-  console.log(`📡 Connected to PostgreSQL database backend.`);
-  console.log(`================================================================`);
-  initStartup();
-});
+// Start Server (only if executed directly, not during test imports)
+const isMain = process.argv[1] && (
+  fileURLToPath(import.meta.url) === path.resolve(process.argv[1]) ||
+  process.argv[1].endsWith('server.js')
+);
+
+if (isMain && process.env.NODE_ENV !== 'test') {
+  app.listen(config.port, () => {
+    console.log(`================================================================`);
+    console.log(`🚀 Agent-Ping Advanced Monitor running on http://localhost:${config.port}`);
+    console.log(`📡 Connected to PostgreSQL database backend.`);
+    console.log(`================================================================`);
+    initStartup();
+  });
+}
+
+export { app, initStartup, executeHealthCheck };
+

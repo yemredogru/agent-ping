@@ -2,6 +2,7 @@ import assert from 'assert';
 import { Heartbeat, DeadlockDetector, MultiAgentMonitor } from './monitor.js';
 import { Publisher } from './publisher.js';
 import { config } from './config.js';
+import { calculateTokenCost, PRICING_RATES } from './server.js';
 
 async function testPipeline() {
   console.log('🧪 Starting agent-ping verification tests...');
@@ -64,7 +65,26 @@ async function testPipeline() {
     const pubResult = await publisher.publish("Test message alert");
     assert.strictEqual(pubResult.status, 'SIMULATED', 'Publication should return SIMULATED status');
 
+    // Test 6: 2026 Model Pricing Engine & Sanitization
+    console.log('Testing 2026 Token Pricing & Sanitization...');
+    assert.ok(PRICING_RATES['claude-3-7-sonnet'], 'Claude 3.7 Sonnet rate must be defined');
+    assert.ok(PRICING_RATES['deepseek-r1'], 'DeepSeek R1 rate must be defined');
+    assert.ok(PRICING_RATES['gemini-2-0-flash'], 'Gemini 2.0 Flash rate must be defined');
+
+    // Claude 3.7 Sonnet cost check: 1M input ($3.00) + 1M output ($15.00) = $18.00
+    const claudeCost = calculateTokenCost('claude-3.7-sonnet', 1000000, 1000000);
+    assert.strictEqual(claudeCost, 18.0, 'Claude 3.7 Sonnet cost for 1M in / 1M out must be $18.00');
+
+    // DeepSeek R1 cost check: 1M in ($0.55) + 1M out ($2.19) = $2.74
+    const r1Cost = calculateTokenCost('deepseek-r1', 1000000, 1000000);
+    assert.strictEqual(r1Cost, 2.74, 'DeepSeek R1 cost for 1M in / 1M out must be $2.74');
+
+    // Sanitization: null/undefined/negative numbers should not produce NaN
+    const sanitizedCost = calculateTokenCost('deepseek-v3', -50, null);
+    assert.strictEqual(sanitizedCost, 0, 'Invalid token inputs must safely evaluate to 0 cost');
+
     console.log('✅ All tests passed successfully!');
+    process.exit(0);
   } catch (err) {
     console.error('❌ Test suite failed:', err);
     process.exit(1);
@@ -72,3 +92,4 @@ async function testPipeline() {
 }
 
 testPipeline();
+

@@ -31,3 +31,18 @@ Thumbs.db
 *.njsproj
 *.sln
 *.sw?
+
+# Agent roadmaps, skills & local working/scratch tracking files
+roadmap.md
+roadmap-*.md
+ROADMAP.md
+ROADMAP-*.md
+skills.md
+skills-*.md
+SKILLS.md
+SKILLS-*.md
+tasks.md
+tasks-*.md
+TASKS.md
+TASKS-*.md
+munder-difflin-agents.json

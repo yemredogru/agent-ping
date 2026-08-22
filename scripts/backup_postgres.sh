@@ -1,5 +1,5 @@
 #!/bin/bash
-# Automated PostgreSQL Backup Script for Agent-Ping v3.9.0 (Supports Primary & Sharded PostgreSQL Databases)
+# Automated PostgreSQL Backup Script for Agent-Ping v4.2.0 (Supports Primary & Sharded PostgreSQL Databases)
 # Usage: ./scripts/backup_postgres.sh [backup_dir]
 
 set -euo pipefail

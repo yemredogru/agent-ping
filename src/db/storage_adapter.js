@@ -1521,14 +1521,18 @@ class MemoryStorageAdapter extends BaseStorageAdapter {
 
   async saveMeshCircuitBreaker(breakerData) {
     if (!this.meshCircuitBreakers) this.meshCircuitBreakers = [];
-    const existingIdx = this.meshCircuitBreakers.findIndex(
-      b => b.workspace_id === (breakerData.workspace_id || 'default') && b.service_name === breakerData.service_name
-    );
+    if (!this.meshCircuitBreakerKeyMap) this.meshCircuitBreakerKeyMap = new Map();
+    if (!this.meshCircuitBreakerWsMap) this.meshCircuitBreakerWsMap = new Map();
+
+    const wsId = breakerData.workspace_id || 'default';
+    const serviceName = breakerData.service_name || 'default_service';
+    const key = `${wsId}:${serviceName}`;
+    const existing = this.meshCircuitBreakerKeyMap.get(key);
     const now = new Date().toISOString();
     const record = {
-      id: breakerData.id || (existingIdx >= 0 ? this.meshCircuitBreakers[existingIdx].id : `cb_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`),
-      workspace_id: breakerData.workspace_id || 'default',
-      service_name: breakerData.service_name || 'default_service',
+      id: breakerData.id || (existing ? existing.id : `cb_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`),
+      workspace_id: wsId,
+      service_name: serviceName,
       circuit_state: breakerData.circuit_state || 'CLOSED',
       failure_count: parseInt(breakerData.failure_count || 0, 10),
       failure_threshold: parseInt(breakerData.failure_threshold || 5, 10),
@@ -1540,18 +1544,25 @@ class MemoryStorageAdapter extends BaseStorageAdapter {
       created_at: breakerData.created_at || now
     };
 
-    if (existingIdx >= 0) {
-      this.meshCircuitBreakers[existingIdx] = record;
+    if (existing) {
+      Object.assign(existing, record);
     } else {
       this.meshCircuitBreakers.unshift(record);
+      this.meshCircuitBreakerKeyMap.set(key, record);
+      if (!this.meshCircuitBreakerWsMap.has(wsId)) {
+        this.meshCircuitBreakerWsMap.set(wsId, []);
+      }
+      this.meshCircuitBreakerWsMap.get(wsId).unshift(record);
     }
     return record;
   }
 
   async getMeshCircuitBreakers(options = {}) {
     if (!this.meshCircuitBreakers) this.meshCircuitBreakers = [];
-    let results = [...this.meshCircuitBreakers];
-    if (options.workspace_id) results = results.filter(item => item.workspace_id === options.workspace_id);
+    let results = options.workspace_id && this.meshCircuitBreakerWsMap && this.meshCircuitBreakerWsMap.has(options.workspace_id)
+      ? this.meshCircuitBreakerWsMap.get(options.workspace_id)
+      : this.meshCircuitBreakers;
+
     if (options.service_name) results = results.filter(item => item.service_name === options.service_name);
     if (options.circuit_state) results = results.filter(item => item.circuit_state === options.circuit_state);
     const limit = parseInt(options.limit || 50, 10);

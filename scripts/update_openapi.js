@@ -2803,10 +2803,594 @@ doc.tags.push(
     description: 'APIs for configuring fine-grained agent access control policies, evaluating agent resource permissions, listing active ACL rules, and ACL engine metrics.'
   },
   {
+    name: 'Neural Telemetry Compression Engine (v3.8)',
+    description: 'APIs for autonomous neural pattern-matching compression, streaming delta quantization, decompression verification, and bandwidth analytics.'
+  },
+  {
+    name: 'Real-Time Distributed Trace Graph Synthesis Engine (v3.8)',
+    description: 'APIs for synthesizing cross-cluster multi-agent execution DAG topologies, computing critical paths, and detecting trace graph bottlenecks.'
+  },
+  {
+    name: 'Self-Governing Swarm Mesh Policy Engine (v3.8)',
+    description: 'APIs for defining declarative swarm governance policies, rate limits, token quotas, and evaluating real-time operational compliance.'
+  },
+  {
     name: 'Autonomous Multi-Agent Gateway & Protocol Router (v4.0)',
     description: 'APIs for zero-overhead edge proxying, multi-LLM protocol translation (OpenAI, Anthropic, Ollama, Agent-Ping), W3C traceparent injection, dynamic provider routing, and gateway health/metrics.'
   }
 );
+
+// v3.8.0 Paths
+doc.paths['/api/v3.8/telemetry/neural-compress'] = {
+  post: {
+    summary: 'Compress Telemetry Payload via Neural Pattern-Matching',
+    description: 'Compresses high-volume agent telemetry payloads using streaming delta quantization and dictionary entropy reduction, achieving up to 8.5x compression ratios.',
+    operationId: 'compressNeuralTelemetry',
+    tags: ['Neural Telemetry Compression Engine (v3.8)'],
+    parameters: [
+      { $ref: '#/components/parameters/X-Workspace-Id' }
+    ],
+    requestBody: {
+      required: true,
+      content: {
+        'application/json': {
+          schema: { $ref: '#/components/schemas/NeuralCompressRequest' },
+          example: {
+            workspaceId: 'ws_prod_01',
+            modelHint: 'standard',
+            payload: {
+              agent_id: 'crew-researcher',
+              status: 'RUNNING',
+              spans: [
+                { spanId: 'span_01', name: 'market_analysis', durationMs: 120 }
+              ]
+            }
+          }
+        }
+      }
+    },
+    responses: {
+      '201': {
+        description: 'Telemetry payload compressed successfully',
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/NeuralCompressResponse' }
+          }
+        }
+      },
+      '400': { $ref: '#/components/responses/400BadRequest' },
+      '500': { $ref: '#/components/responses/500ServerError' }
+    }
+  }
+};
+
+doc.paths['/api/v3.8/telemetry/neural-decompress'] = {
+  post: {
+    summary: 'Decompress Neural-Encoded Telemetry Payload',
+    description: 'Decompresses neural-encoded telemetry stream with 100% data fidelity and instant accuracy verification.',
+    operationId: 'decompressNeuralTelemetry',
+    tags: ['Neural Telemetry Compression Engine (v3.8)'],
+    parameters: [
+      { $ref: '#/components/parameters/X-Workspace-Id' }
+    ],
+    requestBody: {
+      required: true,
+      content: {
+        'application/json': {
+          schema: { $ref: '#/components/schemas/NeuralDecompressRequest' },
+          example: {
+            compressionId: 'nc_a1b2c3d4e5f67890'
+          }
+        }
+      }
+    },
+    responses: {
+      '200': {
+        description: 'Telemetry payload decompressed successfully',
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/NeuralDecompressResponse' }
+          }
+        }
+      },
+      '400': { $ref: '#/components/responses/400BadRequest' },
+      '500': { $ref: '#/components/responses/500ServerError' }
+    }
+  }
+};
+
+doc.paths['/api/v3.8/telemetry/neural-stats'] = {
+  get: {
+    summary: 'Query Neural Compression Performance & Bandwidth Stats',
+    description: 'Retrieves aggregated neural compression statistics including total compressed and uncompressed bytes, average compression ratio, and total bytes saved.',
+    operationId: 'getNeuralCompressionStats',
+    tags: ['Neural Telemetry Compression Engine (v3.8)'],
+    parameters: [
+      {
+        name: 'workspace_id',
+        in: 'query',
+        required: false,
+        schema: { type: 'string', example: 'default' },
+        description: 'Workspace ID partition key'
+      }
+    ],
+    responses: {
+      '200': {
+        description: 'Neural compression statistics retrieved successfully',
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/NeuralStatsResponse' }
+          }
+        }
+      },
+      '500': { $ref: '#/components/responses/500ServerError' }
+    }
+  }
+};
+
+doc.paths['/api/v3.8/trace/graph-synthesis'] = {
+  post: {
+    summary: 'Synthesize Real-Time Multi-Agent Execution DAG',
+    description: 'Synthesizes cross-cluster multi-agent execution spans into dynamic trace DAG topologies, computing node latencies, token weights, critical paths, and bottlenecks.',
+    operationId: 'synthesizeTraceGraph',
+    tags: ['Real-Time Distributed Trace Graph Synthesis Engine (v3.8)'],
+    parameters: [
+      { $ref: '#/components/parameters/X-Workspace-Id' }
+    ],
+    requestBody: {
+      required: true,
+      content: {
+        'application/json': {
+          schema: { $ref: '#/components/schemas/SynthesizeTraceGraphRequest' },
+          example: {
+            traceId: 'tr_8f9e0d1c2b3a',
+            workspaceId: 'ws_prod_01',
+            spans: [
+              { spanId: 'span_root', parentSpanId: null, agentId: 'lead-orchestrator', name: 'task_dispatch', durationMs: 25, tokenCost: 150 },
+              { spanId: 'span_child1', parentSpanId: 'span_root', agentId: 'subagent-researcher', name: 'web_search', durationMs: 180, tokenCost: 600 }
+            ]
+          }
+        }
+      }
+    },
+    responses: {
+      '201': {
+        description: 'Trace graph topology synthesized successfully',
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/TraceGraphSynthesisResponse' }
+          }
+        }
+      },
+      '400': { $ref: '#/components/responses/400BadRequest' },
+      '500': { $ref: '#/components/responses/500ServerError' }
+    }
+  }
+};
+
+doc.paths['/api/v3.8/trace/graph-topology'] = {
+  get: {
+    summary: 'Query Distributed Trace Graph Topology',
+    description: 'Inspects cross-agent trace node topology, execution latencies, token consumption weights, and critical path bottlenecks.',
+    operationId: 'getTraceGraphTopology',
+    tags: ['Real-Time Distributed Trace Graph Synthesis Engine (v3.8)'],
+    parameters: [
+      {
+        name: 'traceId',
+        in: 'query',
+        required: false,
+        schema: { type: 'string', example: 'tr_8f9e0d1c2b3a' },
+        description: 'Trace ID identifier'
+      },
+      {
+        name: 'workspace_id',
+        in: 'query',
+        required: false,
+        schema: { type: 'string', example: 'default' },
+        description: 'Workspace ID partition key'
+      }
+    ],
+    responses: {
+      '200': {
+        description: 'Trace graph topology retrieved successfully',
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/TraceGraphTopologyResponse' }
+          }
+        }
+      },
+      '500': { $ref: '#/components/responses/500ServerError' }
+    }
+  }
+};
+
+doc.paths['/api/v3.8/swarm/policy/create'] = {
+  post: {
+    summary: 'Create Swarm Mesh Governance Policy',
+    description: 'Creates and activates declarative swarm mesh governance policies, rate limits, token quotas, and mTLS session requirements across multi-agent clusters.',
+    operationId: 'createSwarmPolicy',
+    tags: ['Self-Governing Swarm Mesh Policy Engine (v3.8)'],
+    parameters: [
+      { $ref: '#/components/parameters/X-Workspace-Id' }
+    ],
+    requestBody: {
+      required: true,
+      content: {
+        'application/json': {
+          schema: { $ref: '#/components/schemas/CreateSwarmPolicyRequest' },
+          example: {
+            name: 'Production Swarm Governance Policy',
+            scope: 'global',
+            rules: {
+              max_token_rate_per_min: 50000,
+              max_concurrent_agents: 20,
+              require_mtls: true,
+              circuit_breaker_error_pct: 15
+            },
+            workspaceId: 'ws_prod_01'
+          }
+        }
+      }
+    },
+    responses: {
+      '201': {
+        description: 'Swarm governance policy created successfully',
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/CreateSwarmPolicyResponse' }
+          }
+        }
+      },
+      '400': { $ref: '#/components/responses/400BadRequest' },
+      '500': { $ref: '#/components/responses/500ServerError' }
+    }
+  }
+};
+
+doc.paths['/api/v3.8/swarm/policy/evaluate'] = {
+  post: {
+    summary: 'Evaluate Swarm Metrics against Governance Policies',
+    description: 'Evaluates live agent swarm metrics (token rate, agent concurrency, mTLS status) against active governance policies to enforce compliance and return remediation instructions.',
+    operationId: 'evaluateSwarmPolicy',
+    tags: ['Self-Governing Swarm Mesh Policy Engine (v3.8)'],
+    parameters: [
+      { $ref: '#/components/parameters/X-Workspace-Id' }
+    ],
+    requestBody: {
+      required: true,
+      content: {
+        'application/json': {
+          schema: { $ref: '#/components/schemas/EvaluateSwarmPolicyRequest' },
+          example: {
+            context: {
+              token_rate: 42000,
+              concurrent_agents: 12,
+              mtls_authenticated: true
+            },
+            workspaceId: 'ws_prod_01'
+          }
+        }
+      }
+    },
+    responses: {
+      '200': {
+        description: 'Swarm metrics evaluated against policies successfully',
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/EvaluateSwarmPolicyResponse' }
+          }
+        }
+      },
+      '400': { $ref: '#/components/responses/400BadRequest' },
+      '500': { $ref: '#/components/responses/500ServerError' }
+    }
+  }
+};
+
+doc.paths['/api/v3.8/swarm/policy/rules'] = {
+  get: {
+    summary: 'Query Active Swarm Governance Policies',
+    description: 'Retrieves active swarm governance policies, rule matrices, and enforcement status.',
+    operationId: 'getSwarmPolicies',
+    tags: ['Self-Governing Swarm Mesh Policy Engine (v3.8)'],
+    parameters: [
+      {
+        name: 'workspace_id',
+        in: 'query',
+        required: false,
+        schema: { type: 'string', example: 'default' },
+        description: 'Workspace ID partition key'
+      }
+    ],
+    responses: {
+      '200': {
+        description: 'Active swarm governance policies retrieved successfully',
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/GetSwarmPoliciesResponse' }
+          }
+        }
+      },
+      '500': { $ref: '#/components/responses/500ServerError' }
+    }
+  }
+};
+
+doc.paths['/api/v3.8/health'] = {
+  get: {
+    summary: 'Query v3.8 Service Health',
+    description: 'Retrieves operational status, version (3.8.0), active storage engine type, memory footprint, and timestamp.',
+    operationId: 'getV38Health',
+    tags: ['System Health & Status'],
+    responses: {
+      '200': {
+        description: 'v3.8 Service health metrics retrieved successfully',
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              properties: {
+                status: { type: 'string', example: 'healthy' },
+                version: { type: 'string', example: '3.8.0' },
+                service: { type: 'string', example: 'Agent-Ping Telemetry & WebSocket Engine' },
+                storage_engine: { type: 'string', example: 'memory' },
+                memory: {
+                  type: 'object',
+                  properties: {
+                    rss_mb: { type: 'number', example: 45.2 },
+                    heap_used_mb: { type: 'number', example: 22.8 },
+                    heap_total_mb: { type: 'number', example: 34.5 }
+                  }
+                },
+                timestamp: { type: 'string', format: 'date-time' }
+              }
+            }
+          }
+        }
+      },
+      '500': { $ref: '#/components/responses/500ServerError' }
+    }
+  }
+};
+
+// v3.8 Component Schemas
+doc.components.schemas.NeuralCompressRequest = {
+  type: 'object',
+  required: ['payload'],
+  properties: {
+    payload: {
+      type: 'object',
+      description: 'Telemetry payload object or string to compress'
+    },
+    workspaceId: { type: 'string', example: 'ws_prod_01' },
+    modelHint: { type: 'string', enum: ['standard', 'compact', 'aggressive'], example: 'standard' }
+  }
+};
+
+doc.components.schemas.NeuralCompressResponse = {
+  type: 'object',
+  properties: {
+    status: { type: 'string', example: 'success' },
+    success: { type: 'boolean', example: true },
+    message: { type: 'string', example: 'Telemetry payload compressed using neural delta quantization.' },
+    data: {
+      type: 'object',
+      properties: {
+        compressionId: { type: 'string', example: 'nc_a1b2c3d4e5f67890' },
+        workspaceId: { type: 'string', example: 'ws_prod_01' },
+        modelHint: { type: 'string', example: 'standard' },
+        uncompressedBytes: { type: 'integer', example: 1024 },
+        compressedBytes: { type: 'integer', example: 256 },
+        compressionRatioPct: { type: 'number', example: 75.0 },
+        compressedData: { type: 'string', example: 'eJwzN...==' },
+        createdAt: { type: 'string', format: 'date-time' }
+      }
+    }
+  }
+};
+
+doc.components.schemas.NeuralDecompressRequest = {
+  type: 'object',
+  required: ['compressionId'],
+  properties: {
+    compressionId: { type: 'string', example: 'nc_a1b2c3d4e5f67890' }
+  }
+};
+
+doc.components.schemas.NeuralDecompressResponse = {
+  type: 'object',
+  properties: {
+    status: { type: 'string', example: 'success' },
+    success: { type: 'boolean', example: true },
+    message: { type: 'string', example: 'Telemetry payload decompressed successfully.' },
+    data: {
+      type: 'object',
+      properties: {
+        compressionId: { type: 'string', example: 'nc_a1b2c3d4e5f67890' },
+        workspaceId: { type: 'string', example: 'ws_prod_01' },
+        uncompressedBytes: { type: 'integer', example: 1024 },
+        compressedBytes: { type: 'integer', example: 256 },
+        payload: { type: 'object', description: 'Decompressed original telemetry payload' }
+      }
+    }
+  }
+};
+
+doc.components.schemas.NeuralStatsResponse = {
+  type: 'object',
+  properties: {
+    status: { type: 'string', example: 'success' },
+    success: { type: 'boolean', example: true },
+    stats: {
+      type: 'object',
+      properties: {
+        totalRecords: { type: 'integer', example: 150 },
+        totalUncompressedBytes: { type: 'integer', example: 153600 },
+        totalCompressedBytes: { type: 'integer', example: 38400 },
+        totalBytesSaved: { type: 'integer', example: 115200 },
+        averageCompressionRatioPct: { type: 'number', example: 75.0 }
+      }
+    }
+  }
+};
+
+doc.components.schemas.SynthesizeTraceGraphRequest = {
+  type: 'object',
+  required: ['traceId'],
+  properties: {
+    traceId: { type: 'string', example: 'tr_8f9e0d1c2b3a' },
+    workspaceId: { type: 'string', example: 'ws_prod_01' },
+    spans: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          spanId: { type: 'string', example: 'span_01' },
+          parentSpanId: { type: 'string', example: 'span_root', nullable: true },
+          agentId: { type: 'string', example: 'crew-researcher' },
+          name: { type: 'string', example: 'market_analysis' },
+          durationMs: { type: 'integer', example: 120 },
+          tokenCost: { type: 'integer', example: 450 }
+        }
+      }
+    }
+  }
+};
+
+doc.components.schemas.TraceGraphSynthesisResponse = {
+  type: 'object',
+  properties: {
+    status: { type: 'string', example: 'success' },
+    success: { type: 'boolean', example: true },
+    message: { type: 'string', example: 'Trace execution DAG topology synthesized successfully.' },
+    graph: {
+      type: 'object',
+      properties: {
+        synthesis_id: { type: 'string', example: 'tgs_1a2b3c4d' },
+        trace_id: { type: 'string', example: 'tr_8f9e0d1c2b3a' },
+        workspace_id: { type: 'string', example: 'ws_prod_01' },
+        node_count: { type: 'integer', example: 2 },
+        edge_count: { type: 'integer', example: 1 },
+        total_duration_ms: { type: 'integer', example: 205 },
+        total_tokens: { type: 'integer', example: 750 },
+        critical_path: { type: 'array', items: { type: 'string' }, example: ['span_child1', 'span_root'] },
+        bottleneck_node: { type: 'string', example: 'span_child1' },
+        bottleneck_score: { type: 'number', example: 0.88 },
+        nodes: { type: 'array', items: { type: 'object' } },
+        edges: { type: 'array', items: { type: 'object' } }
+      }
+    }
+  }
+};
+
+doc.components.schemas.TraceGraphTopologyResponse = {
+  type: 'object',
+  properties: {
+    status: { type: 'string', example: 'success' },
+    success: { type: 'boolean', example: true },
+    graph: {
+      type: 'object',
+      properties: {
+        synthesis_id: { type: 'string', example: 'tgs_1a2b3c4d' },
+        trace_id: { type: 'string', example: 'tr_8f9e0d1c2b3a' },
+        node_count: { type: 'integer', example: 3 },
+        edge_count: { type: 'integer', example: 2 },
+        total_duration_ms: { type: 'integer', example: 180 },
+        nodes: { type: 'array', items: { type: 'object' } },
+        edges: { type: 'array', items: { type: 'object' } }
+      }
+    }
+  }
+};
+
+doc.components.schemas.CreateSwarmPolicyRequest = {
+  type: 'object',
+  required: ['name'],
+  properties: {
+    name: { type: 'string', example: 'Production Swarm Governance Policy' },
+    scope: { type: 'string', example: 'global' },
+    rules: {
+      type: 'object',
+      properties: {
+        max_token_rate_per_min: { type: 'integer', example: 50000 },
+        max_concurrent_agents: { type: 'integer', example: 20 },
+        require_mtls: { type: 'boolean', example: true },
+        circuit_breaker_error_pct: { type: 'integer', example: 15 }
+      }
+    },
+    workspaceId: { type: 'string', example: 'ws_prod_01' }
+  }
+};
+
+doc.components.schemas.CreateSwarmPolicyResponse = {
+  type: 'object',
+  properties: {
+    status: { type: 'string', example: 'success' },
+    success: { type: 'boolean', example: true },
+    message: { type: 'string', example: 'Swarm mesh governance policy created.' },
+    policy: {
+      type: 'object',
+      properties: {
+        policy_id: { type: 'string', example: 'smp_9f8e7d6c' },
+        name: { type: 'string', example: 'Production Swarm Governance Policy' },
+        scope: { type: 'string', example: 'global' },
+        rules: { type: 'object' },
+        workspace_id: { type: 'string', example: 'ws_prod_01' },
+        status: { type: 'string', example: 'active' },
+        created_at: { type: 'string', format: 'date-time' }
+      }
+    }
+  }
+};
+
+doc.components.schemas.EvaluateSwarmPolicyRequest = {
+  type: 'object',
+  properties: {
+    context: {
+      type: 'object',
+      properties: {
+        token_rate: { type: 'integer', example: 42000 },
+        concurrent_agents: { type: 'integer', example: 12 },
+        mtls_authenticated: { type: 'boolean', example: true }
+      }
+    },
+    workspaceId: { type: 'string', example: 'ws_prod_01' }
+  }
+};
+
+doc.components.schemas.EvaluateSwarmPolicyResponse = {
+  type: 'object',
+  properties: {
+    status: { type: 'string', example: 'success' },
+    success: { type: 'boolean', example: true },
+    evaluation: {
+      type: 'object',
+      properties: {
+        evaluatedAt: { type: 'string', format: 'date-time' },
+        workspaceId: { type: 'string', example: 'ws_prod_01' },
+        allowed: { type: 'boolean', example: true },
+        evaluatedPoliciesCount: { type: 'integer', example: 1 },
+        violationsCount: { type: 'integer', example: 0 },
+        violations: { type: 'array', items: { type: 'object' } }
+      }
+    }
+  }
+};
+
+doc.components.schemas.GetSwarmPoliciesResponse = {
+  type: 'object',
+  properties: {
+    status: { type: 'string', example: 'success' },
+    success: { type: 'boolean', example: true },
+    policies: {
+      type: 'array',
+      items: {
+        $ref: '#/components/schemas/CreateSwarmPolicyResponse/properties/policy'
+      }
+    }
+  }
+};
+
 
 fs.writeFileSync(jsonPath, JSON.stringify(doc, null, 2), 'utf8');
 const yamlString = yaml.dump(doc, { indent: 2, lineWidth: -1 });

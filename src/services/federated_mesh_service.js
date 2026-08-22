@@ -28,7 +28,7 @@ class FederatedMeshService {
     const workspaceId = payload.workspaceId || payload.workspace_id || 'default';
     const cloudProvider = payload.cloudProvider || payload.cloud_provider || 'aws';
     const region = payload.region || 'us-east-1';
-    const endpointUrl = payload.endpointUrl || payload.endpoint_url || `https://${region}.${cloudProvider}.agent-ping.net`;
+    const endpointUrl = payload.endpointUrl || payload.endpoint_url || payload.endpoint || `https://${region}.${cloudProvider}.agent-ping.net`;
     const status = payload.status || 'active';
     const latencyMs = typeof payload.latencyMs === 'number' ? payload.latencyMs : (payload.latency_ms || 12);
     const vectorClock = payload.vectorClock || payload.vector_clock || { [nodeId]: 1 };
@@ -36,16 +36,24 @@ class FederatedMeshService {
 
     const node = {
       nodeId,
+      node_id: nodeId,
       workspaceId,
+      workspace_id: workspaceId,
       cloudProvider,
+      cloud_provider: cloudProvider,
       region,
       endpointUrl,
+      endpoint_url: endpointUrl,
       status,
       latencyMs,
+      latency_ms: latencyMs,
       vectorClock,
+      vector_clock: vectorClock,
       metadata,
       lastHeartbeat: new Date().toISOString(),
-      createdAt: new Date().toISOString()
+      last_heartbeat: new Date().toISOString(),
+      createdAt: new Date().toISOString(),
+      created_at: new Date().toISOString()
     };
 
     this.nodes.set(nodeId, node);
@@ -98,13 +106,21 @@ class FederatedMeshService {
 
     const event = {
       eventId,
+      event_id: eventId,
       workspaceId,
+      workspace_id: workspaceId,
       originNodeId,
+      origin_node_id: originNodeId,
       eventType,
+      event_type: eventType,
       payloadHash,
+      payload_hash: payloadHash,
       vectorClock,
+      vector_clock: vectorClock,
       quorumVerified,
-      syncedAt: new Date().toISOString()
+      quorum_verified: quorumVerified,
+      syncedAt: new Date().toISOString(),
+      synced_at: new Date().toISOString()
     };
 
     this.events.set(eventId, event);

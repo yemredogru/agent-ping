@@ -13,7 +13,7 @@ const { runMultiDbStorageTests } = require('../tests/multi_db_storage.test');
 const { runSdkPackageTests } = require('../tests/sdk_package.test');
 
 async function runV39TestSuite() {
-  console.log('🧪 Starting Agent-Ping v3.9.0 Verification & Test Suite (src/test.js)...\n');
+  console.log('🧪 Starting Agent-Ping v4.0.0 Verification & Test Suite (src/test.js)...\n');
 
   // Section 1: Multi-Database Abstraction Layer Tests
   console.log('1. Testing Multi-Database Abstraction Layer (DatabaseDriver, PostgresDriver, MemoryDriver, DatabaseFactory)...');
@@ -124,7 +124,7 @@ async function runV39TestSuite() {
         if (frame.event_type === 'SYSTEM_ACK') {
           assert.strictEqual(frame.status, 'CONNECTED');
           assert.strictEqual(frame.workspace_id, 'ws_v39_stream_test');
-          assert.strictEqual(frame.server_version, '3.9.0');
+          assert.strictEqual(frame.server_version, '4.0.0');
           ackReceived = true;
 
           // Send SUBSCRIBE control frame for custom channel

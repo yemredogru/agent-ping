@@ -35,7 +35,7 @@ describe('Real-Time WebSocket Telemetry Gateway Integration Tests', () => {
       if (data.event_type === 'SYSTEM_ACK') {
         expect(data.status).toBe('CONNECTED');
         expect(data.workspace_id).toBe('ws_test_01');
-        expect(data.server_version).toBe('1.6.0');
+        expect(data.server_version).toBe('1.7.0');
         ws.close();
         done();
       }

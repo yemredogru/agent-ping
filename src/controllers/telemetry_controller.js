@@ -1838,7 +1838,7 @@ async function handleGatewayRoute(req, res) {
 async function getGatewayHealth(req, res) {
   return res.status(200).json({
     status: 'healthy',
-    version: '4.1.0',
+    version: '4.2.0',
     service: 'Autonomous Multi-Agent Gateway & Protocol Router',
     gateway_status: 'ONLINE',
     edge_proxy_status: 'ACTIVE',
@@ -1863,7 +1863,7 @@ async function getGatewayRoutes(req, res) {
 async function getEdgeProxyStats(req, res) {
   return res.status(200).json({
     status: 'success',
-    version: '4.1.0',
+    version: '4.2.0',
     data: {
       zero_overhead_proxying: true,
       w3c_traceparent_injection: true,

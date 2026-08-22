@@ -482,6 +482,45 @@ check_v41_swarm_governance_and_deadlock_infrastructure() {
     fi
 }
 
+check_v42_federated_mesh_and_security_attestation() {
+    V42_HEALTH_ENDPOINT="http://localhost:3000/v4.2/health"
+    API_V42_HEALTH_ENDPOINT="http://localhost:3000/api/v4.2/health"
+    FEDERATED_MESH_ENDPOINT="http://localhost:3000/api/v4/federated-mesh"
+    ATTESTATION_ENDPOINT="http://localhost:3000/api/v4/attestation"
+
+    RESPONSE_H42=$("${CURL_BIN}" -s -o "${DEV_NULL}" -w "%{http_code}:%{time_total}" --max-time 5 "${V42_HEALTH_ENDPOINT}" || echo "000:0")
+    HTTP_CODE_H42=$(echo "${RESPONSE_H42}" | cut -d: -f1)
+    if [ "${HTTP_CODE_H42}" -eq 200 ]; then
+        echo "[$(date +'%Y-%m-%dT%H:%M:%SZ')] OK: v4.2 Health Check Endpoint (/v4.2/health) passed (${HTTP_CODE_H42})"
+    else
+        echo "[$(date +'%Y-%m-%dT%H:%M:%SZ')] WARNING: v4.2 Health Check Endpoint returned (${HTTP_CODE_H42})"
+    fi
+
+    RESPONSE_API_H42=$("${CURL_BIN}" -s -o "${DEV_NULL}" -w "%{http_code}:%{time_total}" --max-time 5 "${API_V42_HEALTH_ENDPOINT}" || echo "000:0")
+    HTTP_CODE_API_H42=$(echo "${RESPONSE_API_H42}" | cut -d: -f1)
+    if [ "${HTTP_CODE_API_H42}" -eq 200 ]; then
+        echo "[$(date +'%Y-%m-%dT%H:%M:%SZ')] OK: API v4.2 Health Check Endpoint (/api/v4.2/health) passed (${HTTP_CODE_API_H42})"
+    else
+        echo "[$(date +'%Y-%m-%dT%H:%M:%SZ')] WARNING: API v4.2 Health Check Endpoint returned (${HTTP_CODE_API_H42})"
+    fi
+
+    RESPONSE_FED=$("${CURL_BIN}" -s -o "${DEV_NULL}" -w "%{http_code}:%{time_total}" --max-time 5 "${FEDERATED_MESH_ENDPOINT}" || echo "000:0")
+    HTTP_CODE_FED=$(echo "${RESPONSE_FED}" | cut -d: -f1)
+    if [ "${HTTP_CODE_FED}" -eq 200 ]; then
+        echo "[$(date +'%Y-%m-%dT%H:%M:%SZ')] OK: Multi-Cloud Federated Telemetry Mesh Endpoint passed (${HTTP_CODE_FED})"
+    else
+        echo "[$(date +'%Y-%m-%dT%H:%M:%SZ')] WARNING: Multi-Cloud Federated Telemetry Mesh Endpoint returned (${HTTP_CODE_FED})"
+    fi
+
+    RESPONSE_ATT=$("${CURL_BIN}" -s -o "${DEV_NULL}" -w "%{http_code}:%{time_total}" --max-time 5 "${ATTESTATION_ENDPOINT}" || echo "000:0")
+    HTTP_CODE_ATT=$(echo "${RESPONSE_ATT}" | cut -d: -f1)
+    if [ "${HTTP_CODE_ATT}" -eq 200 ]; then
+        echo "[$(date +'%Y-%m-%dT%H:%M:%SZ')] OK: Real-Time Security Attestation Endpoint passed (${HTTP_CODE_ATT})"
+    else
+        echo "[$(date +'%Y-%m-%dT%H:%M:%SZ')] WARNING: Real-Time Security Attestation Endpoint returned (${HTTP_CODE_ATT})"
+    fi
+}
+
 check_health
 check_ping
 check_metrics
@@ -499,5 +538,7 @@ check_v38_neural_compression_and_swarm_policy
 check_v39_websocket_and_sdk_infrastructure
 check_v40_gateway_and_edge_proxy_infrastructure
 check_v41_swarm_governance_and_deadlock_infrastructure
+check_v42_federated_mesh_and_security_attestation
+
 
 

@@ -34,7 +34,7 @@ async function runSdkPackageTests() {
         // 1a. Health Check
         const health = await sdkClient.getHealth();
         assert.strictEqual(health.status, 'healthy');
-        assert.strictEqual(health.version, '4.1.0');
+        assert.strictEqual(health.version, '4.2.0');
         console.log('   ✅ Node SDK getHealth() passed.');
 
         // 1b. Send Ping

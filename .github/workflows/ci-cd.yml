@@ -90,4 +90,4 @@ jobs:
           context: .
           file: ./Dockerfile
           push: false
-          tags: agent-ping:4.0.0
+          tags: agent-ping:4.2.0

@@ -54,7 +54,7 @@ services:
       redis:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3000/v4.1/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v4.0/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.9/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.8/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.7/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.6/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.5/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.4/health || wget --no-verbose --tries=1 --spider http://localhost:3000/health || exit 1"]
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3000/v4.2/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v4.1/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v4.0/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.9/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.8/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.7/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.6/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.5/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.4/health || wget --no-verbose --tries=1 --spider http://localhost:3000/health || exit 1"]
       interval: 10s
       timeout: 3s
       retries: 3
@@ -97,7 +97,7 @@ services:
       api:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3000/v4.1/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v4.0/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.9/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.8/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.7/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.6/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.5/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.4/health || wget --no-verbose --tries=1 --spider http://localhost:3000/health || exit 1"]
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3000/v4.2/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v4.1/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v4.0/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.9/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.8/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.7/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.6/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.5/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.4/health || wget --no-verbose --tries=1 --spider http://localhost:3000/health || exit 1"]
       interval: 10s
       timeout: 3s
       retries: 3

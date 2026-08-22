@@ -485,13 +485,28 @@ router.get('/api/v1/gateway/routes', telemetryController.getGatewayRoutes);
 router.get('/v1/edge-proxy/stats', telemetryController.getEdgeProxyStats);
 router.get('/api/v1/edge-proxy/stats', telemetryController.getEdgeProxyStats);
 
+// v4.2.0 Autonomous Federated Multi-Cloud Telemetry Mesh & Real-Time Security Attestation Endpoints
+router.post('/api/v4/federated-mesh', telemetryController.handleFederatedTelemetryPeer);
+router.post('/v4.2/federated-mesh', telemetryController.handleFederatedTelemetryPeer);
+router.post('/api/v4.2/federated-mesh', telemetryController.handleFederatedTelemetryPeer);
+router.get('/api/v4/federated-mesh', telemetryController.getFederatedTelemetryPeers);
+router.get('/v4.2/federated-mesh', telemetryController.getFederatedTelemetryPeers);
+router.get('/api/v4.2/federated-mesh', telemetryController.getFederatedTelemetryPeers);
+
+router.post('/api/v4/attestation', telemetryController.handleAttestAgentCapability);
+router.post('/v4.2/attestation', telemetryController.handleAttestAgentCapability);
+router.post('/api/v4.2/attestation', telemetryController.handleAttestAgentCapability);
+router.get('/api/v4/attestation', telemetryController.getAgentCapabilityMatrix);
+router.get('/v4.2/attestation', telemetryController.getAgentCapabilityMatrix);
+router.get('/api/v4.2/attestation', telemetryController.getAgentCapabilityMatrix);
+
 const { StorageAdapter } = require('../db/storage_adapter');
 
 const healthResponseHandler = (req, res) => {
   const memUsage = process.memoryUsage();
   res.status(200).json({
     status: 'healthy',
-    version: '4.1.0',
+    version: '4.2.0',
     service: 'Agent-Ping Telemetry, Swarm Governance & Loop Deadlock Engine',
     storage_engine: StorageAdapter.getEngineType(),
     memory: {
@@ -515,5 +530,7 @@ router.get('/v3.9/health', healthResponseHandler);
 router.get('/v4.0/health', healthResponseHandler);
 router.get('/v4.1/health', healthResponseHandler);
 router.get('/api/v4.1/health', healthResponseHandler);
+router.get('/v4.2/health', healthResponseHandler);
+router.get('/api/v4.2/health', healthResponseHandler);
 
 module.exports = router;

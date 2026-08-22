@@ -36,9 +36,10 @@ const { runV38NeuralCompressionAndSwarmPolicyTests } = require('./v3.8_neural_co
 const { runV39WebsocketStreamingAndSdkInfrastructureTests } = require('./v3.9_websocket_streaming_sdk_infrastructure.test');
 const { runV40GatewayAndEdgeProxyInfrastructureTests } = require('./v4.0_gateway_edge_proxy_infrastructure.test');
 const { runV41SwarmGovernanceDeadlockInfrastructureTests } = require('./v4.1_swarm_governance_deadlock_infrastructure.test');
+const { runV42MultiCloudMeshAttestationTests } = require('./v4.2_multi_cloud_mesh_attestation.test');
 
 async function runTests() {
-  console.log('🧪 Starting Agent-Ping v4.1.0 Verification Test Suite...\n');
+  console.log('🧪 Starting Agent-Ping v4.2.0 Verification Test Suite...\n');
 
   // Test 1: Token Pricing Calculator
   console.log('1. Testing Token Pricing Calculator...');
@@ -68,7 +69,7 @@ async function runTests() {
         if (frame.event_type === 'SYSTEM_ACK') {
           assert.strictEqual(frame.status, 'CONNECTED');
           assert.strictEqual(frame.workspace_id, 'ws_test_runner');
-          assert.strictEqual(frame.server_version, '4.1.0');
+          assert.strictEqual(frame.server_version, '4.2.0');
           ackReceived = true;
 
           // Process telemetry ping to verify live stream broadcast
@@ -207,7 +208,10 @@ async function runTests() {
   // Test 31: v4.1.0 Swarm Governance Infrastructure & Database Schema
   await runV41SwarmGovernanceDeadlockInfrastructureTests();
 
-  console.log('\n🎉 ALL AGENT-PING V4.1.0 VERIFICATION TESTS PASSED SUCCESSFULLY!');
+  // Test 32: v4.2.0 Autonomous Federated Multi-Cloud Telemetry Mesh & Real-Time Security Attestation Engine
+  await runV42MultiCloudMeshAttestationTests();
+
+  console.log('\n🎉 ALL AGENT-PING V4.2.0 VERIFICATION TESTS PASSED SUCCESSFULLY!');
   process.exit(0);
 }
 

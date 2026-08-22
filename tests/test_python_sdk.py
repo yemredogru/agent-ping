@@ -17,7 +17,7 @@ def test_python_sdk(server_url):
     # 1. Health check
     health = client.get_health()
     assert health["status"] == "healthy"
-    assert health["version"] == "4.1.0"
+    assert health["version"] == "4.2.0"
 
     ping_res = client.send_ping(
         agent_name="py-agent-sync",

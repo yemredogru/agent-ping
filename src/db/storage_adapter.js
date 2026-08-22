@@ -767,8 +767,12 @@ class MemoryStorageAdapter extends BaseStorageAdapter {
 
   async getTelemetryAnalytics(options = {}) {
     const wsId = typeof options === 'string' ? options : options.workspace_id;
-    let filteredPings = wsId && this.workspaceIndexPings && this.workspaceIndexPings.has(wsId) ? this.workspaceIndexPings.get(wsId) : (wsId ? this.pings.filter(p => p.workspace_id === wsId) : this.pings);
-    let filteredEvents = wsId && this.workspaceIndexEvents && this.workspaceIndexEvents.has(wsId) ? this.workspaceIndexEvents.get(wsId) : (wsId ? this.telemetryEvents.filter(e => e.workspace_id === wsId) : this.telemetryEvents);
+    let filteredPings = (wsId && this.workspaceIndexPings)
+      ? (this.workspaceIndexPings.get(wsId) || [])
+      : (wsId ? this.pings.filter(p => p.workspace_id === wsId) : this.pings);
+    let filteredEvents = (wsId && this.workspaceIndexEvents)
+      ? (this.workspaceIndexEvents.get(wsId) || [])
+      : (wsId ? this.telemetryEvents.filter(e => e.workspace_id === wsId) : this.telemetryEvents);
 
     let totalTokens = 0;
     let totalCostUsd = 0;
@@ -834,13 +838,13 @@ class MemoryStorageAdapter extends BaseStorageAdapter {
     const traceId = typeof options === 'string' ? options : (options.trace_id || options.traceId);
     const wsId = typeof options === 'object' ? options.workspace_id : null;
 
-    let matchingEvents = (traceId && this.traceIndex && this.traceIndex.has(traceId)) 
-      ? this.traceIndex.get(traceId) 
+    let matchingEvents = (traceId && this.traceIndex)
+      ? (this.traceIndex.get(traceId) || [])
       : this.telemetryEvents.filter(e => e.trace_id === traceId || e.task_id === traceId || (e.payload && e.payload.trace_id === traceId));
     if (wsId) matchingEvents = matchingEvents.filter(e => e.workspace_id === wsId);
 
-    let matchingPings = (traceId && this.pingTraceIndex && this.pingTraceIndex.has(traceId))
-      ? this.pingTraceIndex.get(traceId)
+    let matchingPings = (traceId && this.pingTraceIndex)
+      ? (this.pingTraceIndex.get(traceId) || [])
       : this.pings.filter(p => p.trace_id === traceId || p.task_id === traceId);
     if (wsId) matchingPings = matchingPings.filter(p => !p.workspace_id || p.workspace_id === wsId);
 
@@ -876,29 +880,28 @@ class MemoryStorageAdapter extends BaseStorageAdapter {
       });
     });
 
-    spans.sort((a, b) => (a.created_at < b.created_at ? -1 : (a.created_at > b.created_at ? 1 : 0)));
+    spans.sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
 
     const spanMap = new Map();
-    spans.forEach(s => spanMap.set(s.span_id, { ...s, children: [] }));
+    spans.forEach(s => {
+      s.children = [];
+      spanMap.set(s.span_id, s);
+    });
 
     const rootSpans = [];
     let maxDepth = 0;
 
     spanMap.forEach(span => {
       if (span.parent_span_id && spanMap.has(span.parent_span_id)) {
-        spanMap.get(span.parent_span_id).children.push(span);
+        const parent = spanMap.get(span.parent_span_id);
+        parent.children.push(span);
+        span.depth = (parent.depth || 1) + 1;
       } else {
+        span.depth = 1;
         rootSpans.push(span);
       }
+      if (span.depth > maxDepth) maxDepth = span.depth;
     });
-
-    function calculateDepth(node, currentDepth) {
-      if (currentDepth > maxDepth) maxDepth = currentDepth;
-      if (Array.isArray(node.children)) {
-        node.children.forEach(child => calculateDepth(child, currentDepth + 1));
-      }
-    }
-    rootSpans.forEach(root => calculateDepth(root, 1));
 
     const totalDurationMs = spans.reduce((sum, s) => sum + (s.duration_ms || 0), 0);
 
@@ -1148,11 +1151,11 @@ class MemoryStorageAdapter extends BaseStorageAdapter {
   async getAdaptiveGuardrailRules(options = {}) {
     if (!this.adaptiveGuardrailRules) this.adaptiveGuardrailRules = [];
     if (!this.adaptiveGuardrailRulesByWs) this.adaptiveGuardrailRulesByWs = new Map();
-    let source = options.workspace_id && this.adaptiveGuardrailRulesByWs.has(options.workspace_id)
-      ? this.adaptiveGuardrailRulesByWs.get(options.workspace_id)
+    const wsId = typeof options === 'string' ? options : options.workspace_id;
+    let source = wsId
+      ? (this.adaptiveGuardrailRulesByWs.get(wsId) || [])
       : this.adaptiveGuardrailRules;
-    let results = [...source];
-    if (options.workspace_id) results = results.filter(r => r.workspace_id === options.workspace_id);
+    let results = source;
     if (options.rule_type) results = results.filter(r => r.rule_type === options.rule_type);
     if (options.is_active !== undefined) results = results.filter(r => r.is_active === options.is_active);
     const limit = parseInt(options.limit || 50, 10);
@@ -1188,15 +1191,11 @@ class MemoryStorageAdapter extends BaseStorageAdapter {
     const wsId = typeof options === 'string' ? options : options.workspace_id;
     const swarmId = typeof options === 'object' ? options.swarm_id : null;
 
-    let source = wsId && this.swarmTopologiesByWs.has(wsId)
-      ? this.swarmTopologiesByWs.get(wsId)
+    let source = wsId
+      ? (this.swarmTopologiesByWs.get(wsId) || [])
       : this.swarmTopologies;
 
-    let nodes = source.filter(t => {
-      if (wsId && t.workspace_id !== wsId) return false;
-      if (swarmId && t.swarm_id !== swarmId) return false;
-      return true;
-    });
+    let nodes = swarmId ? source.filter(t => t.swarm_id === swarmId) : source;
 
     const uniqueNodes = new Set();
     let totalLatency = 0;
@@ -1276,13 +1275,18 @@ class MemoryStorageAdapter extends BaseStorageAdapter {
       updated_at: new Date().toISOString()
     };
     this.edgeMeshNodes.unshift(node);
+    if (!this.workspaceIndexMeshNodes) this.workspaceIndexMeshNodes = new Map();
+    if (!this.workspaceIndexMeshNodes.has(node.workspace_id)) this.workspaceIndexMeshNodes.set(node.workspace_id, []);
+    this.workspaceIndexMeshNodes.get(node.workspace_id).unshift(node);
     return node;
   }
 
   async getMeshNodes(options = {}) {
     if (!this.edgeMeshNodes) this.edgeMeshNodes = [];
-    let results = [...this.edgeMeshNodes];
-    if (options.workspace_id) results = results.filter(n => n.workspace_id === options.workspace_id);
+    const wsId = options.workspace_id;
+    let results = (wsId && this.workspaceIndexMeshNodes)
+      ? (this.workspaceIndexMeshNodes.get(wsId) || [])
+      : (wsId ? this.edgeMeshNodes.filter(n => n.workspace_id === wsId) : this.edgeMeshNodes);
     if (options.region) results = results.filter(n => n.region === options.region);
     if (options.status) results = results.filter(n => n.status === options.status);
     const limit = parseInt(options.limit || 50, 10);
@@ -1306,13 +1310,18 @@ class MemoryStorageAdapter extends BaseStorageAdapter {
       updated_at: new Date().toISOString()
     };
     this.shardedStoragePartitions.unshift(part);
+    if (!this.workspaceIndexShardedPartitions) this.workspaceIndexShardedPartitions = new Map();
+    if (!this.workspaceIndexShardedPartitions.has(part.workspace_id)) this.workspaceIndexShardedPartitions.set(part.workspace_id, []);
+    this.workspaceIndexShardedPartitions.get(part.workspace_id).unshift(part);
     return part;
   }
 
   async getShardedPartitions(options = {}) {
     if (!this.shardedStoragePartitions) this.shardedStoragePartitions = [];
-    let results = [...this.shardedStoragePartitions];
-    if (options.workspace_id) results = results.filter(p => p.workspace_id === options.workspace_id);
+    const wsId = options.workspace_id;
+    let results = (wsId && this.workspaceIndexShardedPartitions)
+      ? (this.workspaceIndexShardedPartitions.get(wsId) || [])
+      : (wsId ? this.shardedStoragePartitions.filter(p => p.workspace_id === wsId) : this.shardedStoragePartitions);
     if (options.region) results = results.filter(p => p.region === options.region);
     if (options.shard_id) results = results.filter(p => p.shard_id === options.shard_id);
     if (options.status) results = results.filter(p => p.status === options.status);
@@ -1335,13 +1344,18 @@ class MemoryStorageAdapter extends BaseStorageAdapter {
       updated_at: new Date().toISOString()
     };
     this.regionRoutingRules.unshift(rule);
+    if (!this.workspaceIndexRoutingRules) this.workspaceIndexRoutingRules = new Map();
+    if (!this.workspaceIndexRoutingRules.has(rule.workspace_id)) this.workspaceIndexRoutingRules.set(rule.workspace_id, []);
+    this.workspaceIndexRoutingRules.get(rule.workspace_id).unshift(rule);
     return rule;
   }
 
   async getRegionRoutingRules(options = {}) {
     if (!this.regionRoutingRules) this.regionRoutingRules = [];
-    let results = [...this.regionRoutingRules];
-    if (options.workspace_id) results = results.filter(r => r.workspace_id === options.workspace_id);
+    const wsId = options.workspace_id;
+    let results = (wsId && this.workspaceIndexRoutingRules)
+      ? (this.workspaceIndexRoutingRules.get(wsId) || [])
+      : (wsId ? this.regionRoutingRules.filter(r => r.workspace_id === wsId) : this.regionRoutingRules);
     if (options.primary_region) results = results.filter(r => r.primary_region === options.primary_region);
     if (options.is_active !== undefined) results = results.filter(r => r.is_active === options.is_active);
     const limit = parseInt(options.limit || 50, 10);
@@ -1365,13 +1379,18 @@ class MemoryStorageAdapter extends BaseStorageAdapter {
       created_at: blockData.created_at || new Date().toISOString()
     };
     this.cryptoAuditLedgerBlocks.unshift(block);
+    if (!this.workspaceIndexCryptoBlocks) this.workspaceIndexCryptoBlocks = new Map();
+    if (!this.workspaceIndexCryptoBlocks.has(block.workspace_id)) this.workspaceIndexCryptoBlocks.set(block.workspace_id, []);
+    this.workspaceIndexCryptoBlocks.get(block.workspace_id).unshift(block);
     return block;
   }
 
   async getCryptoAuditBlocks(options = {}) {
     if (!this.cryptoAuditLedgerBlocks) this.cryptoAuditLedgerBlocks = [];
-    let results = [...this.cryptoAuditLedgerBlocks];
-    if (options.workspace_id) results = results.filter(b => b.workspace_id === options.workspace_id);
+    const wsId = options.workspace_id;
+    let results = (wsId && this.workspaceIndexCryptoBlocks)
+      ? (this.workspaceIndexCryptoBlocks.get(wsId) || [])
+      : (wsId ? this.cryptoAuditLedgerBlocks.filter(b => b.workspace_id === wsId) : this.cryptoAuditLedgerBlocks);
     if (options.agent_id) results = results.filter(b => b.agent_id === options.agent_id);
     if (options.verification_status) results = results.filter(b => b.verification_status === options.verification_status);
     const limit = parseInt(options.limit || 50, 10);
@@ -1393,13 +1412,18 @@ class MemoryStorageAdapter extends BaseStorageAdapter {
       updated_at: new Date().toISOString()
     };
     this.zeroTrustRbacRoles.unshift(role);
+    if (!this.workspaceIndexZeroTrustRoles) this.workspaceIndexZeroTrustRoles = new Map();
+    if (!this.workspaceIndexZeroTrustRoles.has(role.workspace_id)) this.workspaceIndexZeroTrustRoles.set(role.workspace_id, []);
+    this.workspaceIndexZeroTrustRoles.get(role.workspace_id).unshift(role);
     return role;
   }
 
   async getZeroTrustRbacRoles(options = {}) {
     if (!this.zeroTrustRbacRoles) this.zeroTrustRbacRoles = [];
-    let results = [...this.zeroTrustRbacRoles];
-    if (options.workspace_id) results = results.filter(r => r.workspace_id === options.workspace_id);
+    const wsId = options.workspace_id;
+    let results = (wsId && this.workspaceIndexZeroTrustRoles)
+      ? (this.workspaceIndexZeroTrustRoles.get(wsId) || [])
+      : (wsId ? this.zeroTrustRbacRoles.filter(r => r.workspace_id === wsId) : this.zeroTrustRbacRoles);
     if (options.role_name) results = results.filter(r => r.role_name === options.role_name);
     const limit = parseInt(options.limit || 50, 10);
     const offset = parseInt(options.offset || 0, 10);
@@ -1422,13 +1446,18 @@ class MemoryStorageAdapter extends BaseStorageAdapter {
       updated_at: new Date().toISOString()
     };
     this.keyScopedIngestionTokens.unshift(token);
+    if (!this.workspaceIndexKeyTokens) this.workspaceIndexKeyTokens = new Map();
+    if (!this.workspaceIndexKeyTokens.has(token.workspace_id)) this.workspaceIndexKeyTokens.set(token.workspace_id, []);
+    this.workspaceIndexKeyTokens.get(token.workspace_id).unshift(token);
     return token;
   }
 
   async getKeyScopedIngestionTokens(options = {}) {
     if (!this.keyScopedIngestionTokens) this.keyScopedIngestionTokens = [];
-    let results = [...this.keyScopedIngestionTokens];
-    if (options.workspace_id) results = results.filter(t => t.workspace_id === options.workspace_id);
+    const wsId = options.workspace_id;
+    let results = (wsId && this.workspaceIndexKeyTokens)
+      ? (this.workspaceIndexKeyTokens.get(wsId) || [])
+      : (wsId ? this.keyScopedIngestionTokens.filter(t => t.workspace_id === wsId) : this.keyScopedIngestionTokens);
     if (options.key_id) results = results.filter(t => t.key_id === options.key_id);
     if (options.is_active !== undefined) results = results.filter(t => t.is_active === options.is_active);
     const limit = parseInt(options.limit || 50, 10);
@@ -2031,17 +2060,23 @@ class MemoryStorageAdapter extends BaseStorageAdapter {
 
   async saveFederatedTelemetryPeer(peerData) {
     if (!this.federatedTelemetryPeers) this.federatedTelemetryPeers = [];
+    const nodeId = peerData.node_id || peerData.peer_name || 'default_node';
     const record = {
       id: peerData.id || `peer_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
       workspace_id: peerData.workspace_id || 'default',
-      peer_name: peerData.peer_name || 'default_peer',
-      region: peerData.region || 'us-east',
+      node_id: nodeId,
+      peer_name: peerData.peer_name || nodeId,
+      cloud_provider: peerData.cloud_provider || 'aws',
+      region: peerData.region || 'us-east-1',
+      vector_clock: peerData.vector_clock || {},
+      sync_status: peerData.sync_status || 'SYNCHRONIZED',
       endpoint_url: peerData.endpoint_url || 'https://peer.agent-ping.io/mesh',
       mesh_protocol: peerData.mesh_protocol || 'GRPC_WEBSOCKET',
       connection_status: peerData.connection_status || 'CONNECTED',
       latency_ms: parseFloat(peerData.latency_ms || 0.0),
       metadata: peerData.metadata || {},
-      created_at: peerData.created_at || new Date().toISOString()
+      created_at: peerData.created_at || new Date().toISOString(),
+      updated_at: peerData.updated_at || new Date().toISOString()
     };
     this.federatedTelemetryPeers.unshift(record);
     return record;

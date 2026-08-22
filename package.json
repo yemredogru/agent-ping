@@ -1,6 +1,6 @@
 {
   "name": "agent-ping",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "description": "Real-time APM, Heartbeat Monitor, Autonomous Multi-Agent Swarm Governance, Loop Deadlock Engine, Protocol Router, and Edge Proxy Fabric",
   "main": "src/server.js",
   "scripts": {

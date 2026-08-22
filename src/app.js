@@ -25,7 +25,7 @@ const healthHandler = (req, res) => {
   const memUsage = process.memoryUsage();
   res.status(200).json({
     status: 'healthy',
-    version: '4.1.0',
+    version: '4.2.0',
     service: 'Agent-Ping Telemetry, Swarm Governance & Loop Deadlock Engine',
     storage_engine: StorageAdapter.getEngineType(),
     memory: {
@@ -47,6 +47,8 @@ app.get('/v3.9/health', healthHandler);
 app.get('/v4.0/health', healthHandler);
 app.get('/v4.1/health', healthHandler);
 app.get('/api/v4.1/health', healthHandler);
+app.get('/v4.2/health', healthHandler);
+app.get('/api/v4.2/health', healthHandler);
 
 // Prometheus metrics scraper endpoint at root level (http://localhost:3000/metrics)
 app.get('/metrics', telemetryController.getPrometheusMetrics);

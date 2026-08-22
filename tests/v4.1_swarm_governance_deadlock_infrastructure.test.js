@@ -147,7 +147,7 @@ async function runV41SwarmGovernanceDeadlockInfrastructureTests() {
         assert.strictEqual(res.statusCode, 200, '/v4.1/health must return HTTP 200');
         const parsed = JSON.parse(data);
         assert.strictEqual(parsed.status, 'healthy', '/v4.1/health status must be healthy');
-        assert.strictEqual(parsed.version, '4.1.0', '/v4.1/health version must be 4.1.0');
+        assert.strictEqual(parsed.version, '4.2.0', '/v4.1/health version must be 4.1.0');
         resolve();
       });
     }).on('error', reject);
@@ -162,7 +162,7 @@ async function runV41SwarmGovernanceDeadlockInfrastructureTests() {
         assert.strictEqual(res.statusCode, 200, '/api/v4.1/health must return HTTP 200');
         const parsed = JSON.parse(data);
         assert.strictEqual(parsed.status, 'healthy', '/api/v4.1/health status must be healthy');
-        assert.strictEqual(parsed.version, '4.1.0', '/api/v4.1/health version must be 4.1.0');
+        assert.strictEqual(parsed.version, '4.2.0', '/api/v4.1/health version must be 4.1.0');
         resolve();
       });
     }).on('error', reject);

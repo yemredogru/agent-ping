@@ -1,237 +1,144 @@
-# Agent-Ping 🚀
+# Agent-Ping
 
-<div align="center">
+> Real-time APM, Heartbeat Monitor, LLM Token Telemetry Server, Multi-DB Storage Engine, and WebSocket Observability Gateway for Autonomous Multi-Agent Systems.
 
-**Advanced Monitoring, Live Uptime, Execution Duration & Token/Cost Analytics for AI Multi-Agent Ecosystems**
-
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
-[![Node.js Version](https://img.shields.io/badge/Node.js-18%2B-brightgreen.svg)](https://nodejs.org)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-14%2B-blue.svg)](https://www.postgresql.org)
-[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED.svg)](https://www.docker.com)
-
-[ 🇬🇧 English ](#-english-documentation) | [ 🇹🇷 Türkçe ](#-türkçe-dokümantasyon)
-
-</div>
+Agent-Ping provides lightweight, high-performance telemetry monitoring, multi-tenant workspace partitioning, pluggable Multi-DB storage adapters (In-Memory, SQLite, PostgreSQL), sub-15ms real-time WebSocket event streaming, and real-time LLM cost & guardrail analytics for CrewAI, Paperclip, LangGraph, AutoGen, and custom agentic frameworks.
 
 ---
 
-<details open>
-<summary><h2>🇬🇧 English Documentation</h2></summary>
+## Key Features
 
-Agent-Ping is a modern, comprehensive **Monitoring, Uptime Tracking, Live Execution Duration & Token/Cost Analytics** platform designed specifically for LLM-based autonomous AI agents (such as Paperclip, Hermes-Agent, AutoGen, and custom multi-agent architectures). Think of it as Datadog or NewRelic tailored for the AI Agent generation.
-
-### 🌟 Key Features
-
-*   **Agent Uptime & Live Execution Timers:** Tracks agent activity in real time. Measures live runtime execution (`45s (Running)`) second-by-second and freezes duration upon task completion or error.
-*   **Agent Lifecycle & Error Management (`/api/log/status`):** Real-time reporting for task completion (`PASSIVE`) or execution crashes (`ERROR`). In case of an error, Telegram instant alert is dispatched, and error traces are pinned to the dashboard.
-*   **Auto-Sequential ID Indexing (`# 1, 2, 3...`):** Clean and structured table listing with automatic sequential numbers.
-*   **LLM Latency & Health Checks:** Continuously pings LLM endpoints (OpenRouter, Google Gemini, OpenAI, Anthropic Claude, or Custom local models) and measures response latency (ms).
-*   **Automated Token & Cost Calculator:** Gathers input/output token usage from model responses, parses OpenRouter model names, and calculates dollar-for-dollar USD costs based on official rates.
-*   **Telegram Incident Publisher:** Dispatches instant alerts when an LLM is unreachable or an agent encounters a deadlock/error.
-*   **Global HTTP API Request Logger:** Formatted console logger capturing all incoming requests, payload bodies, status codes, and execution latency.
-*   **Glassmorphic Dark UI (GUI):** Cyberpunk neon accents, glassmorphic panels, responsive graphs, and live updates on `localhost:3000`.
+* **Real-time Heartbeats & Status Monitoring**: Stream agent execution status, subtask progress, latency pings, and errors.
+* **Pluggable Multi-DB Storage Adapter Engine (v1.5.0)**: Flexible persistence layer supporting In-Memory, SQLite, and PostgreSQL backends via `STORAGE_ENGINE` env configuration (`GET /api/v1/telemetry/events`, `GET /api/v1/telemetry/pings`).
+* **Sub-15ms Real-Time WebSocket Telemetry Gateway**: Low-latency event streaming via `/ws/v1/telemetry` powered by Node.js `ws`, Redis Pub/Sub, and PostgreSQL `LISTEN / NOTIFY`.
+* **LLM Token & USD Cost Analytics**: Automatic pricing aggregation across OpenAI, Anthropic, OpenRouter, and local models.
+* **Real-Time Guardrails Policy Engine**: Synchronous Token Budget Caps ($ USD limits), ReAct Loop Detection (n-gram similarity), and Circuit Breakers.
+* **Multi-Region Edge Mesh & PostgreSQL Sharding (v2.1.0)**: Distributed multi-region edge ingestion node mesh (`/api/v1/mesh/nodes`) and horizontal PostgreSQL storage sharding engine (`/api/v1/sharding/partitions`).
+* **Framework Integration Recipes & Unified SDKs**: Drop-in recipes and SDKs for Python and Node.js / TypeScript.
+* **Interactive OpenAPI 3.0 & AsyncAPI 2.6/3.0 Documentation**: Complete OpenAPI 3.0 and AsyncAPI 2.6/3.0 JSON/YAML specifications.
 
 ---
 
-### 🛠️ Architecture
+## Documentation Index
 
-```
-[ AI Agent / Paperclip / Hermes ] 
-       │
-       ├── (1) LLM Calls ───────────────────► [ OpenRouter / LLM Providers ]
-       │                                              │
-       │◄── (2) Response + Token Usage ───────────────┘
-       │
-       └── (3) HTTP POST /api/log/... ────────► [ Agent-Ping Server (localhost:3000) ]
-                                                       │
-                                                       ├── 💾 PostgreSQL Database
-                                                       ├── 📊 Live Web Dashboard
-                                                       └── 🚨 Telegram Alerts
-```
+1. **[OpenAPI 3.0 Specification](docs/openapi.json)** | **[YAML Version](docs/openapi.yaml)**
+2. **[AsyncAPI 2.6 Specification](docs/asyncapi.json)** | **[YAML Version](docs/asyncapi.yaml)**
+3. **[AsyncAPI 3.0 Specification](docs/asyncapi-v3.json)** | **[YAML Version](docs/asyncapi-v3.yaml)**
+4. **[v2.1.0 Release Notes](docs/v2.1.0-release-notes.md)** | **[v2.1.0 SRE Report](docs/v2.1.0-sre-infrastructure-and-sharded-postgres-report.md)**
+5. **[Framework Integration Recipes (CrewAI, Paperclip, LangGraph, AutoGen)](docs/framework-integrations.md)**
+6. **[WebSocket Telemetry Streaming Architecture & Spec](docs/websocket-telemetry-streaming-architecture.md)**
+7. **[Quickstart & DevEx Guide](docs/quickstart-devex-guide.md)**
+8. **[Error Codes & Troubleshooting Reference](docs/troubleshooting-and-error-codes.md)**
 
 ---
 
-### 📦 Quick Start & Installation
+## Multi-DB Storage Queries (v1.5.0 SDK Examples)
 
-#### 1. Running with Docker Compose (Recommended)
-
-```bash
-docker-compose up -d --build
-```
-Access the dashboard at `http://localhost:3000`.
-
-#### 2. Running Locally (Node.js & PostgreSQL)
-
-```bash
-# 1. Install dependencies
-npm install
-
-# 2. Configure environment (.env)
-PORT=3000
-DATABASE_URL=postgres://postgres:postgres@localhost:5432/agent_ping
-TELEGRAM_BOT_TOKEN=your-bot-token
-TELEGRAM_CHAT_ID=your-chat-id
-
-# 3. Start development server (with hot-reload)
-npm run dev
-```
-
----
-
-### 🤖 Integration & API Endpoints
-
-#### 1. Start Agent / Heartbeat (`POST /api/log/ping`)
-Triggered when an agent initiates a task or sends a periodic heartbeat.
-```bash
-POST http://localhost:3000/api/log/ping
-Content-Type: application/json
-
-{
-  "agentId": "software-architect",
-  "name": "Software Architect",
-  "role": "CEO & Tech Lead",
-  "status": "ACTIVE"
-}
-```
-
-#### 2. Log Tokens & Calculate Cost (`POST /api/log/token`)
-Logs consumed tokens and computes the exact USD cost.
-```bash
-POST http://localhost:3000/api/log/token
-Content-Type: application/json
-
-{
-  "agentId": "software-architect",
-  "model": "openrouter/meta/llama-3.1-70b",
-  "inputTokens": 1500,
-  "outputTokens": 450
-}
-```
-
-#### 3. Stop Agent / Report Error (`POST /api/log/status`)
-Locks the execution duration timer and updates state to `PASSIVE` or `ERROR`.
-```bash
-POST http://localhost:3000/api/log/status
-Content-Type: application/json
-
-# Success / Stop:
-{
-  "agentId": "software-architect",
-  "status": "PASSIVE"
-}
-
-# Error Report:
-{
-  "agentId": "software-architect",
-  "status": "ERROR",
-  "error": "OpenRouter 401: Invalid API Key"
-}
-```
-
----
-
-### 💻 Client Code Examples
-
-#### TypeScript / JavaScript Service (Paperclip / Node.js)
-```typescript
-import axios from 'axios';
-
-const AGENT_PING_URL = 'http://localhost:3000';
-
-export class AgentPingService {
-  static async start(agentId: string, name: string, role: string) {
-    await axios.post(`${AGENT_PING_URL}/api/log/ping`, { agentId, name, role, status: 'ACTIVE' });
-  }
-
-  static async logTokens(agentId: string, model: string, inputTokens: number, outputTokens: number) {
-    await axios.post(`${AGENT_PING_URL}/api/log/token`, { agentId, model, inputTokens, outputTokens });
-  }
-
-  static async stop(agentId: string, status: 'PASSIVE' | 'ERROR' = 'PASSIVE', error?: string) {
-    await axios.post(`${AGENT_PING_URL}/api/log/status`, { agentId, status, error });
-  }
-}
-```
-
-#### Python Client
+### Python SDK (`agent_ping.sdk`)
 ```python
-import requests
+from agent_ping.sdk import AgentPingClient
 
-PING_URL = "http://localhost:3000"
+client = AgentPingClient(base_url="http://localhost:3000", workspace_id="ws_prod_01")
 
-def start_agent(agent_id, name, role):
-    requests.post(f"{PING_URL}/api/log/ping", json={"agentId": agent_id, "name": name, "role": role, "status": "ACTIVE"})
+# Query stored historical events from active database engine
+events = client.get_events(limit=10, event_type="TOKEN_STREAM")
+print(f"Active Storage Engine: {events['engine']} | Events count: {events['count']}")
 
-def log_tokens(agent_id, model, input_tokens, output_tokens):
-    requests.post(f"{PING_URL}/api/log/token", json={"agentId": agent_id, "model": model, "inputTokens": input_tokens, "outputTokens": output_tokens})
-
-def stop_agent(agent_id, status="PASSIVE", error_msg=None):
-    requests.post(f"{PING_URL}/api/log/status", json={"agentId": agent_id, "status": status, "error": error_msg})
+# Query stored heartbeat pings
+pings = client.get_pings(limit=10, agent_name="support-scout")
+print(f"Active Storage Engine: {pings['engine']} | Pings count: {pings['count']}")
 ```
 
-</details>
+### Node.js / TypeScript SDK (`agent-ping/client`)
+```javascript
+const { AgentPingClient } = require('agent-ping/client');
+
+const client = new AgentPingClient({
+  baseUrl: 'http://localhost:3000',
+  workspaceId: 'ws_prod_01'
+});
+
+async function main() {
+  const events = await client.getEvents({ limit: 10, event_type: 'TOKEN_STREAM' });
+  const pings = await client.getPings({ limit: 10, agent_name: 'support-scout' });
+  console.log(`Active Engine: ${events.engine} | Events: ${events.count} | Pings: ${pings.count}`);
+}
+
+main().catch(console.error);
+```
 
 ---
 
-<details>
-<summary><h2>🇹🇷 Türkçe Dokümantasyon</h2></summary>
+## 3-Line CrewAI Integration
 
-Agent-Ping, LLM tabanlı yapay zeka ajanları (AI Agents) için geliştirilmiş modern ve kapsamlı bir **Gelişmiş İzleme (Monitoring), Uptime Takip, Canlı Çalışma Süresi ve Token/Maliyet Analiz** aracıdır. Geleneksel yazılımlar için kullanılan NewRelic veya Datadog gibi sistemlerin yapay zeka ajan ekosistemine uyarlanmış halidir.
+```python
+from agent_ping import AgentPingHook
+from crewai import Crew
 
-### 🌟 Temel Özellikler
-
-*   **Ajan Uptime & Canlı Çalışma Süresi Takibi:** Ajanların aktiflik durumunu kayıt altına alır. Ajan başladığında çalışma süresini (`12 sn (Çalışıyor)`) saniye saniye canlı olarak sayar, bittiğinde veya durduğunda süreyi kilitler.
-*   **Hata & Durdurma Yönetimi (`/api/log/status`):** Ajanlar görevini bitirdiğinde (`PASSIVE`) veya hata aldığında (`ERROR`) anında sisteme bildirir. Hata durumlarında Telegram'a kritik alarm gönderilir ve hata detayı panoya işlenir.
-*   **Otomatik Sıralı ID (# 1, 2, 3...):** Ajan panosunda çalışan tüm alt ajanlar düzenli sıra numaralarıyla listelenir.
-*   **LLM Erişilebilirlik & Latency İzleme:** Ajanların kullandığı dil modellerinin (OpenRouter, Gemini, OpenAI, Claude veya Özel API sunucuları) ayakta olup olmadığını ve yanıt sürelerini (ms) anlık olarak ölçer.
-*   **Token ve Maliyet Hesaplama:** Ajanların tükettiği girdi/çıktı token sayılarını toplar, modele göre maliyetlerini (USD) hesaplar ve görsel grafiklerle sunar.
-*   **Telegram Uyarı Entegrasyonu:** İzlenen bir LLM erişilemez olduğunda veya bir ajan hata verip çöktüğünde anında Telegram kanallarına bildirim gönderir.
-*   **Global HTTP API Logger:** Sunucuya gelen tüm API isteklerini gövde (body), HTTP kodu ve işlem süresiyle konsola basar.
-*   **Modern Web Arayüzü (GUI):** HSL neon paletleri ve glassmorphic tasarımıyla donatılmış, responsive, canlı güncellenen karanlık mod gösterge paneli.
+ping_hook = AgentPingHook(server_url="http://localhost:3000", workspace_id="ws_prod_01")
+crew = Crew(agents=[researcher], tasks=[task], step_callback=ping_hook.on_step)
+crew.kickoff()
+```
 
 ---
 
-### 📦 Çalıştırma ve Kurulum
+## Live WebSocket Telemetry Streaming (v1.5.0)
 
-#### 1. Docker Compose ile Çalıştırma (Tavsiye Edilen)
+### Python Async Client
+```python
+import asyncio
+from agent_ping.client import AgentPingAsyncWebSocketClient
+
+async def main():
+    client = AgentPingAsyncWebSocketClient(
+        server_url="ws://localhost:3000",
+        workspace_id="ws_prod_01",
+        event_types=["TOKEN_STREAM", "GUARDRAIL_ALERT"],
+        on_telemetry=lambda frame: print(f"[{frame['agent_id']}] {frame['event_type']}:", frame)
+    )
+    await client.connect_and_listen()
+
+asyncio.run(main())
+```
+
+### Node.js / JavaScript Client
+```javascript
+const AgentPingWebSocketClient = require('agent-ping/client');
+
+const client = new AgentPingWebSocketClient({
+  serverUrl: 'ws://localhost:3000',
+  workspaceId: 'ws_prod_01',
+  eventTypes: ['TOKEN_STREAM', 'GUARDRAIL_ALERT']
+});
+
+client.on('token_stream', (frame) => {
+  console.log(`[${frame.agent_id}] Spent $${frame.metrics.total_cost_usd}`);
+});
+
+client.connect();
+```
+
+---
+
+## Send a Heartbeat Ping (cURL)
+
 ```bash
-docker-compose up -d --build
-```
-
-#### 2. Yerel Çalıştırma (Node.js & PostgreSQL)
-```bash
-# 1. Bağımlılıkları yükleyin
-npm install
-
-# 2. .env dosyasını yapılandırın
-PORT=3000
-DATABASE_URL=postgres://postgres:postgres@localhost:5432/agent_ping
-
-# 3. Geliştirme modunda başlatın
-npm run dev
+curl -X POST "http://localhost:3000/api/log/ping" \
+  -H "X-Workspace-Id: ws_prod_01" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "agent_name": "support-scout",
+    "task_id": "task_102",
+    "status": "RUNNING",
+    "model": "openrouter/anthropic/claude-3.5-sonnet",
+    "prompt_tokens": 1250,
+    "completion_tokens": 420
+  }'
 ```
 
 ---
 
-### 🤖 API Uç Noktaları
+## License
 
-*   **Ajan Başlatma (Ping):** `POST http://localhost:3000/api/log/ping` (Gövde: `agentId`, `name`, `role`, `status: "ACTIVE"`)
-*   **Token Kaydı:** `POST http://localhost:3000/api/log/token` (Gövde: `agentId`, `model`, `inputTokens`, `outputTokens`)
-*   **Durdurma & Hata:** `POST http://localhost:3000/api/log/status` (Gövde: `agentId`, `status: "PASSIVE" | "ERROR"`, `error?: string`)
+MIT License (c) Agent-Ping Team
 
-</details>
-
----
-
-## 📊 Supported LLM Models & Pricing
-
-*   **Google Gemini:** `gemini-1.5-flash` ($0.075 / $0.30), `gemini-1.5-pro` ($1.25 / $5.00)
-*   **Anthropic Claude:** `claude-3-5-sonnet` ($3.00 / $15.00), `claude-3-opus` ($15.00 / $75.00), `claude-3-haiku` ($0.25 / $1.25)
-*   **OpenAI:** `gpt-4o` ($5.00 / $15.00), `gpt-4o-mini` ($0.15 / $0.60), `gpt-4-turbo` ($10.00 / $30.00)
-*   **OpenRouter & Open Source:** `llama-3.1-405b`, `llama-3.1-70b`, `llama-3.1-8b`, `deepseek-chat`, `deepseek-coder`, `mistral-large`, `mixtral-8x7b`, `command-r-plus`
-
----
-
-## 📜 License
-
-MIT License © 2026 Agent-Ping Contributors

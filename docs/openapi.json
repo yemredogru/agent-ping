@@ -1,0 +1,1250 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Agent-Ping Telemetry & APM API",
+    "description": "Comprehensive, real-time Application Performance Monitoring (APM) and telemetry server for multi-agent systems, LLM token tracking, heartbeat monitoring, real-time guardrails policy enforcement (Token Budget Caps, ReAct Loop Detection, Circuit Breakers), Multi-DB storage abstraction layer (In-Memory, SQLite, PostgreSQL), and live WebSocket stream management.",
+    "version": "1.5.0",
+    "contact": {
+      "name": "Agent-Ping DevEx & Support Team",
+      "url": "https://github.com/yemredogru/agent-ping"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3000",
+      "description": "Local Agent-Ping Server"
+    },
+    {
+      "url": "https://api.agentping.io",
+      "description": "Production Managed Cluster"
+    }
+  ],
+  "paths": {
+    "/api/log/ping": {
+      "post": {
+        "summary": "Send Agent Heartbeat / Report Token Usage",
+        "description": "Streams agent heartbeat events, execution state, and token usage metrics to Agent-Ping. Supports multi-tenant workspace partitioning via X-Workspace-Id header or body parameters.",
+        "operationId": "logPing",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/X-Workspace-Id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PingRequest"
+              },
+              "example": {
+                "agent_name": "support-scout",
+                "task_id": "scout-task-102",
+                "status": "RUNNING",
+                "model": "openrouter/anthropic/claude-3.5-sonnet",
+                "prompt_tokens": 1250,
+                "completion_tokens": 420,
+                "workspace_id": "ws_prod_01",
+                "guardrails": {
+                  "max_usd_budget": 2.5,
+                  "max_consecutive_loops": 3,
+                  "last_output_snippet": "Executing web search query for LLM latency..."
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Heartbeat logged successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PingResponse"
+                },
+                "example": {
+                  "success": true,
+                  "log_id": "log_89234710",
+                  "workspace_id": "ws_prod_01",
+                  "status": "RUNNING",
+                  "action": "KILL_SIGNAL",
+                  "estimated_cost_usd": 0.01005,
+                  "timestamp": "2026-08-20T18:50:00.000Z",
+                  "guardrail_status": {
+                    "violation_detected": true,
+                    "violation_type": "BUDGET_EXCEEDED",
+                    "accumulated_cost_usd": 2.654,
+                    "max_usd_budget": 2.5,
+                    "message": "Task cost limit of $2.50 exceeded. Kill signal dispatched."
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/401Unauthorized"
+          },
+          "422": {
+            "$ref": "#/components/responses/422UnprocessableEntity"
+          },
+          "500": {
+            "$ref": "#/components/responses/500ServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/log/ping": {
+      "post": {
+        "summary": "Send Agent Heartbeat / Report Token Usage (v1 Endpoint Alias)",
+        "description": "Alias endpoint for /api/log/ping for v1 API compatibility.",
+        "operationId": "logPingV1",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/X-Workspace-Id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Heartbeat logged successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PingResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/401Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/500ServerError"
+          }
+        }
+      }
+    },
+    "/api/log/status": {
+      "post": {
+        "summary": "Log Task Completion or Error",
+        "description": "Updates an active agent task status to completed (PASSIVE/FINISHED) or records an execution error with duration tracking.",
+        "operationId": "logStatus",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/X-Workspace-Id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusRequest"
+              },
+              "example": {
+                "agent_name": "support-scout",
+                "task_id": "scout-task-102",
+                "status": "PASSIVE",
+                "duration_seconds": 18.4,
+                "error_message": null,
+                "workspace_id": "ws_prod_01"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Status updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                },
+                "example": {
+                  "success": true,
+                  "task_id": "scout-task-102",
+                  "status": "PASSIVE",
+                  "duration_seconds": 18.4,
+                  "updated_at": "2026-08-20T18:50:18.400Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/404NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/500ServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/telemetry/stream/stats": {
+      "get": {
+        "summary": "Get Live WebSocket Stream Statistics",
+        "description": "Retrieves aggregate metrics for active WebSocket sessions and connected workspace channels across the gateway cluster.",
+        "operationId": "getStreamStats",
+        "responses": {
+          "200": {
+            "description": "Stream statistics retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "example": "success"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StreamStats"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/500ServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/telemetry/stream/channels": {
+      "get": {
+        "summary": "List Active Telemetry WebSocket Channels",
+        "description": "Returns active workspace telemetry channels, active subscriber session counts, and WebSocket endpoint URIs.",
+        "operationId": "getActiveChannels",
+        "responses": {
+          "200": {
+            "description": "Active channels list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "example": "success"
+                    },
+                    "count": {
+                      "type": "integer",
+                      "example": 2
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ChannelInfo"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/500ServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/telemetry/broadcast": {
+      "post": {
+        "summary": "Broadcast Custom Message to WebSocket Subscribers",
+        "description": "Dispatches a custom event frame (LOG_STREAM) to all connected WebSocket subscribers in a workspace.",
+        "operationId": "broadcastCustomEvent",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/X-Workspace-Id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BroadcastRequest"
+              },
+              "example": {
+                "workspace_id": "ws_prod_01",
+                "event_type": "LOG_STREAM",
+                "agent_id": "support-scout",
+                "message": "Dynamic agent task step started",
+                "data": {
+                  "step": 1
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Custom event broadcasted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "example": "success"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Custom telemetry message broadcasted"
+                    },
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400BadRequest"
+          },
+          "500": {
+            "$ref": "#/components/responses/500ServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/telemetry/events": {
+      "get": {
+        "summary": "Query Telemetry Events (v1.5.0 Multi-DB Storage Adapter)",
+        "description": "Retrieves historical telemetry event logs filtered by workspace, agent_id, event_type, task_id, limit, and offset from the active storage adapter engine (memory, sqlite, postgres).",
+        "operationId": "getTelemetryEvents",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/X-Workspace-Id"
+          },
+          {
+            "name": "workspace_id",
+            "in": "query",
+            "description": "Optional workspace partition filter",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "agent_id",
+            "in": "query",
+            "description": "Filter by reporting agent ID",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "event_type",
+            "in": "query",
+            "description": "Filter by telemetry event type (e.g. TOKEN_STREAM, GUARDRAIL_ALERT, LOG_STREAM)",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "task_id",
+            "in": "query",
+            "description": "Filter by execution task ID",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of events to return",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Pagination offset",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Telemetry events retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "example": "success"
+                    },
+                    "engine": {
+                      "type": "string",
+                      "example": "memory"
+                    },
+                    "count": {
+                      "type": "integer",
+                      "example": 10
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TelemetryLogItem"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/500ServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/telemetry/pings": {
+      "get": {
+        "summary": "Query Telemetry Pings (v1.5.0 Multi-DB Storage Adapter)",
+        "description": "Retrieves stored agent heartbeat pings filtered by workspace, agent_name, task_id, limit, and offset from the active storage adapter engine (memory, sqlite, postgres).",
+        "operationId": "getPings",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/X-Workspace-Id"
+          },
+          {
+            "name": "workspace_id",
+            "in": "query",
+            "description": "Optional workspace partition filter",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "agent_name",
+            "in": "query",
+            "description": "Filter by agent name or ID",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "task_id",
+            "in": "query",
+            "description": "Filter by execution task ID",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of pings to return",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Pagination offset",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Telemetry pings retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "example": "success"
+                    },
+                    "engine": {
+                      "type": "string",
+                      "example": "memory"
+                    },
+                    "count": {
+                      "type": "integer",
+                      "example": 5
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TelemetryLogItem"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/500ServerError"
+          }
+        }
+      }
+    },
+    "/api/status": {
+      "get": {
+        "summary": "Get Live Agent & Uptime Status",
+        "description": "Retrieves the current status of all monitored agents, heartbeat age, and system uptime filtered by workspace.",
+        "operationId": "getSystemStatus",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/X-Workspace-Id"
+          },
+          {
+            "name": "workspace_id",
+            "in": "query",
+            "description": "Optional workspace partition filter",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "System status retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemStatusResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/500ServerError"
+          }
+        }
+      }
+    },
+    "/api/tokens/summary": {
+      "get": {
+        "summary": "Get Token & USD Cost Analytics",
+        "description": "Calculates aggregated prompt tokens, completion tokens, total tokens, and USD cost breakdowns per model and workspace.",
+        "operationId": "getTokenSummary",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/X-Workspace-Id"
+          },
+          {
+            "name": "timeframe",
+            "in": "query",
+            "description": "Aggregation window: 1h, 24h, 7d, 30d",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1h",
+                "24h",
+                "7d",
+                "30d"
+              ],
+              "default": "24h"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Token analytics calculated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenSummaryResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/data": {
+      "get": {
+        "summary": "Fetch Raw Telemetry Logs",
+        "description": "Fetches historical telemetry ping logs filtered by workspace, agent, or status.",
+        "operationId": "getTelemetryLogs",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/X-Workspace-Id"
+          },
+          {
+            "name": "agent_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Telemetry logs list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TelemetryLogItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workspaces": {
+      "get": {
+        "summary": "List Monitored Workspaces",
+        "description": "Retrieves all active workspace partitions, active agent counts, and recent traffic.",
+        "operationId": "getWorkspaces",
+        "responses": {
+          "200": {
+            "description": "Workspace partition list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkspaceInfo"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/health": {
+      "get": {
+        "summary": "Server Uptime & Database Health Ping",
+        "description": "Health check watchdog endpoint returning PostgreSQL pool status and system uptime.",
+        "operationId": "getHealth",
+        "responses": {
+          "200": {
+            "description": "Server healthy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "example": "healthy"
+                    },
+                    "version": {
+                      "type": "string",
+                      "example": "1.5.0"
+                    },
+                    "service": {
+                      "type": "string",
+                      "example": "Agent-Ping Telemetry & WebSocket Engine"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "X-Workspace-Id": {
+        "name": "X-Workspace-Id",
+        "in": "header",
+        "description": "Multi-tenant workspace isolation partition key (e.g., ws_prod_01)",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "default": "default"
+        }
+      }
+    },
+    "schemas": {
+      "StreamStats": {
+        "type": "object",
+        "properties": {
+          "totalActiveSessions": {
+            "type": "integer",
+            "example": 12
+          },
+          "activeWorkspacesCount": {
+            "type": "integer",
+            "example": 3
+          },
+          "workspaceSessions": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "example": {
+              "default": 5,
+              "ws_prod_01": 7
+            }
+          }
+        }
+      },
+      "ChannelInfo": {
+        "type": "object",
+        "properties": {
+          "workspace_id": {
+            "type": "string",
+            "example": "ws_prod_01"
+          },
+          "channel_name": {
+            "type": "string",
+            "example": "agentping:telemetry:ws_prod_01"
+          },
+          "active_subscribers": {
+            "type": "integer",
+            "example": 7
+          },
+          "websocket_endpoint": {
+            "type": "string",
+            "example": "/ws/v1/telemetry?workspace_id=ws_prod_01"
+          }
+        }
+      },
+      "BroadcastRequest": {
+        "type": "object",
+        "required": [
+          "event_type",
+          "message"
+        ],
+        "properties": {
+          "workspace_id": {
+            "type": "string",
+            "example": "ws_prod_01"
+          },
+          "event_type": {
+            "type": "string",
+            "example": "LOG_STREAM"
+          },
+          "agent_id": {
+            "type": "string",
+            "example": "support-scout"
+          },
+          "message": {
+            "type": "string",
+            "example": "Executing step"
+          },
+          "data": {
+            "type": "object"
+          }
+        }
+      },
+      "PingRequest": {
+        "type": "object",
+        "required": [
+          "agent_name",
+          "task_id",
+          "status"
+        ],
+        "properties": {
+          "agent_name": {
+            "type": "string",
+            "description": "Unique identifier or role name of the reporting agent.",
+            "example": "support-scout"
+          },
+          "task_id": {
+            "type": "string",
+            "description": "Unique task execution or run ID.",
+            "example": "scout-task-102"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "RUNNING",
+              "PASSIVE",
+              "PAUSED",
+              "ERROR",
+              "BLOCKED"
+            ],
+            "description": "Current agent operational state.",
+            "example": "RUNNING"
+          },
+          "model": {
+            "type": "string",
+            "description": "LLM model identifier used for cost aggregation.",
+            "example": "openrouter/anthropic/claude-3.5-sonnet"
+          },
+          "prompt_tokens": {
+            "type": "integer",
+            "description": "Count of prompt / input tokens used.",
+            "example": 1250
+          },
+          "completion_tokens": {
+            "type": "integer",
+            "description": "Count of completion / output tokens generated.",
+            "example": 420
+          },
+          "workspace_id": {
+            "type": "string",
+            "description": "Workspace partition ID.",
+            "example": "ws_prod_01"
+          },
+          "guardrails": {
+            "$ref": "#/components/schemas/GuardrailsRequest"
+          }
+        }
+      },
+      "GuardrailsRequest": {
+        "type": "object",
+        "description": "Optional inline guardrail execution policies and step telemetry context.",
+        "properties": {
+          "max_usd_budget": {
+            "type": "number",
+            "description": "Hard USD dollar budget cap for the task run. Triggers KILL_SIGNAL if exceeded.",
+            "example": 2.5
+          },
+          "max_tokens_per_run": {
+            "type": "integer",
+            "description": "Maximum total token count allowed for the task execution run.",
+            "example": 100000
+          },
+          "max_consecutive_loops": {
+            "type": "integer",
+            "description": "Maximum allowed consecutive identical tool calls or output loops before triggering KILL_SIGNAL.",
+            "example": 3
+          },
+          "loop_similarity_threshold": {
+            "type": "number",
+            "description": "String-similarity ratio threshold (0.00 to 1.00) across consecutive steps for ReAct loop detection.",
+            "example": 0.85
+          },
+          "circuit_breaker_enabled": {
+            "type": "boolean",
+            "description": "Flag to enable dynamic circuit breaker evaluation for HTTP 5xx errors or high latency (>30000ms).",
+            "example": true
+          },
+          "last_output_snippet": {
+            "type": "string",
+            "description": "Recent execution step output snippet used for N-gram string-similarity loop evaluation.",
+            "example": "Executing web search query for LLM latency..."
+          }
+        }
+      },
+      "PingResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "log_id": {
+            "type": "string",
+            "example": "log_89234710"
+          },
+          "workspace_id": {
+            "type": "string",
+            "example": "ws_prod_01"
+          },
+          "status": {
+            "type": "string",
+            "example": "RUNNING"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "CONTINUE",
+              "KILL_SIGNAL",
+              "PAUSE_CIRCUIT_OPEN",
+              "WARN"
+            ],
+            "description": "Action directive issued by the Guardrails Policy Engine.",
+            "example": "KILL_SIGNAL"
+          },
+          "estimated_cost_usd": {
+            "type": "number",
+            "example": 0.01005
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "guardrail_status": {
+            "$ref": "#/components/schemas/GuardrailStatus"
+          }
+        }
+      },
+      "GuardrailStatus": {
+        "type": "object",
+        "description": "Guardrails Policy Engine evaluation results and violation details.",
+        "properties": {
+          "violation_detected": {
+            "type": "boolean",
+            "description": "True if a policy threshold was breached during this ping evaluation.",
+            "example": true
+          },
+          "violation_type": {
+            "type": "string",
+            "enum": [
+              "BUDGET_EXCEEDED",
+              "LOOP_DETECTED",
+              "CIRCUIT_OPEN",
+              "NONE"
+            ],
+            "description": "Type of guardrail rule violation.",
+            "example": "BUDGET_EXCEEDED"
+          },
+          "accumulated_cost_usd": {
+            "type": "number",
+            "description": "Total accumulated cost (USD) for the task execution run.",
+            "example": 2.654
+          },
+          "max_usd_budget": {
+            "type": "number",
+            "description": "Configured USD budget cap for comparison.",
+            "example": 2.5
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable explanation of guardrail action or violation.",
+            "example": "Task cost limit of $2.50 exceeded. Kill signal dispatched."
+          }
+        }
+      },
+      "StatusRequest": {
+        "type": "object",
+        "required": [
+          "agent_name",
+          "task_id",
+          "status"
+        ],
+        "properties": {
+          "agent_name": {
+            "type": "string",
+            "example": "support-scout"
+          },
+          "task_id": {
+            "type": "string",
+            "example": "scout-task-102"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PASSIVE",
+              "FINISHED",
+              "ERROR",
+              "BLOCKED"
+            ],
+            "example": "PASSIVE"
+          },
+          "duration_seconds": {
+            "type": "number",
+            "example": 18.4
+          },
+          "error_message": {
+            "type": "string",
+            "nullable": true,
+            "example": null
+          },
+          "workspace_id": {
+            "type": "string",
+            "example": "ws_prod_01"
+          }
+        }
+      },
+      "StatusResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "task_id": {
+            "type": "string",
+            "example": "scout-task-102"
+          },
+          "status": {
+            "type": "string",
+            "example": "PASSIVE"
+          },
+          "duration_seconds": {
+            "type": "number",
+            "example": 18.4
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SystemStatusResponse": {
+        "type": "object",
+        "properties": {
+          "workspace_id": {
+            "type": "string",
+            "example": "ws_prod_01"
+          },
+          "active_agents": {
+            "type": "integer",
+            "example": 4
+          },
+          "agents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "agent_name": {
+                  "type": "string",
+                  "example": "support-scout"
+                },
+                "status": {
+                  "type": "string",
+                  "example": "RUNNING"
+                },
+                "last_heartbeat": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "last_task_id": {
+                  "type": "string",
+                  "example": "scout-task-102"
+                }
+              }
+            }
+          }
+        }
+      },
+      "TokenSummaryResponse": {
+        "type": "object",
+        "properties": {
+          "workspace_id": {
+            "type": "string",
+            "example": "ws_prod_01"
+          },
+          "total_prompt_tokens": {
+            "type": "integer",
+            "example": 145000
+          },
+          "total_completion_tokens": {
+            "type": "integer",
+            "example": 32000
+          },
+          "total_tokens": {
+            "type": "integer",
+            "example": 177000
+          },
+          "total_cost_usd": {
+            "type": "number",
+            "example": 1.482
+          },
+          "model_breakdown": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "prompt_tokens": {
+                  "type": "integer"
+                },
+                "completion_tokens": {
+                  "type": "integer"
+                },
+                "cost_usd": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        }
+      },
+      "TelemetryLogItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "agent_name": {
+            "type": "string"
+          },
+          "task_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "prompt_tokens": {
+            "type": "integer"
+          },
+          "completion_tokens": {
+            "type": "integer"
+          },
+          "workspace_id": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "WorkspaceInfo": {
+        "type": "object",
+        "properties": {
+          "workspace_id": {
+            "type": "string",
+            "example": "ws_prod_01"
+          },
+          "active_agents_count": {
+            "type": "integer",
+            "example": 3
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "example": "Invalid parameters"
+          },
+          "code": {
+            "type": "string",
+            "example": "ERR_INVALID_PARAM"
+          },
+          "details": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "responses": {
+      "400BadRequest": {
+        "description": "Bad Request - Invalid body structure or missing required fields",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "error": "Missing required field: agent_name",
+              "code": "ERR_MISSING_FIELD"
+            }
+          }
+        }
+      },
+      "401Unauthorized": {
+        "description": "Unauthorized - Missing or invalid API bearer token",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "error": "Unauthorized: Invalid API key",
+              "code": "ERR_UNAUTHORIZED"
+            }
+          }
+        }
+      },
+      "404NotFound": {
+        "description": "Not Found - Specified task_id or workspace not found",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "error": "Task execution ID scout-task-999 not found",
+              "code": "ERR_TASK_NOT_FOUND"
+            }
+          }
+        }
+      },
+      "422UnprocessableEntity": {
+        "description": "Unprocessable Entity - Invalid model identifier or unsupported status state",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "error": "Unsupported LLM model string",
+              "code": "ERR_INVALID_MODEL"
+            }
+          }
+        }
+      },
+      "500ServerError": {
+        "description": "Internal Server Error - Database connection or internal error",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "error": "Internal database query failed",
+              "code": "ERR_INTERNAL_DB"
+            }
+          }
+        }
+      }
+    }
+  }
+}

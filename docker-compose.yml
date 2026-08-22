@@ -1,71 +1,206 @@
 version: '3.8'
 
 services:
-  db:
-    image: postgres:16-alpine
-    container_name: agent-ping-db
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: agent_ping
-    ports:
-      - "5432:5432"
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d agent_ping"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-      start_period: 5s
-    deploy:
-      resources:
-        limits:
-          cpus: '0.50'
-          memory: 512M
-        reservations:
-          cpus: '0.25'
-          memory: 256M
-
-  app:
+  api:
     build:
       context: .
       dockerfile: Dockerfile
-      target: runner
-    container_name: agent-ping-app
-    restart: unless-stopped
+    container_name: agent-ping-api
+    restart: always
     ports:
       - "3000:3000"
     environment:
-      DATABASE_URL: postgres://postgres:postgres@db:5432/agent_ping
-      PORT: 3000
-      MOCK_MODE: "false"
-      TELEGRAM_BOT_TOKEN: "mock-telegram-token"
-      TELEGRAM_CHAT_ID: "mock-telegram-chat-id"
+      - NODE_ENV=production
+      - PORT=3000
+      - WS_PORT=${WS_PORT:-8080}
+      - DB_DRIVER=${DB_DRIVER:-postgres}
+      - REGION=us-east
+      - STORAGE_ENGINE=${STORAGE_ENGINE:-postgres}
+      - SQLITE_DB_PATH=${SQLITE_DB_PATH:-/app/data/agent_ping.db}
+      - DATABASE_URL=postgres://ping_user:ping_password@pgbouncer:6432/agent_ping?sslmode=disable
+      - DIRECT_DATABASE_URL=postgres://ping_user:ping_password@postgres:5432/agent_ping?sslmode=disable
+      - SHARD_2_DATABASE_URL=postgres://ping_user:ping_password@postgres-shard-2:5432/agent_ping_shard_2?sslmode=disable
+      - REDIS_URL=redis://redis:6379
+      - PG_MAX_POOL=50
+      - PG_IDLE_TIMEOUT_MS=30000
+      - PG_CONN_TIMEOUT_MS=5000
+      - MAX_SESSIONS_PER_WORKSPACE=10000
+      - GUARDRAILS_ENABLED=true
+      - MESH_ENABLED=true
+      - MTLS_ENABLED=true
+      - MTLS_CERT_DIR=/etc/agent-ping/certs
+      - ZERO_TRUST_MODE=strict
+      - SECURITY_POLICY_DEFAULT=deny_all
+      - SWARM_INTELLIGENCE_ENABLED=true
+      - MESH_OPTIMIZER_ENABLED=true
+      - CAPABILITY_ATTESTATION_ENABLED=true
+      - NEURAL_COMPRESSION_ENABLED=true
+      - TRACE_GRAPH_SYNTHESIS_ENABLED=true
+      - SWARM_POLICY_ENGINE_ENABLED=true
+      - AUTONOMOUS_GATEWAY_ENABLED=true
+      - PROTOCOL_ROUTER_ENABLED=true
+      - EDGE_PROXY_FABRIC_ENABLED=true
+      - LOG_LEVEL=info
+    volumes:
+      - sqlite_data:/app/data
+      - mtls_certs:/etc/agent-ping/certs:ro
     depends_on:
-      db:
+      pgbouncer:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      postgres-shard-2:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "wget --quiet --tries=1 --spider http://localhost:3000/api/status || exit 1"]
-      interval: 15s
-      timeout: 5s
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3000/v4.0/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.9/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.8/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.7/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.6/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.5/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.4/health || wget --no-verbose --tries=1 --spider http://localhost:3000/health || exit 1"]
+      interval: 10s
+      timeout: 3s
       retries: 3
-      start_period: 10s
-    deploy:
-      resources:
-        limits:
-          cpus: '0.50'
-          memory: 512M
-        reservations:
-          cpus: '0.25'
-          memory: 256M
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
+      start_period: 5s
+
+  edge-node-eu:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: agent-ping-edge-eu
+    restart: always
+    ports:
+      - "3001:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - WS_PORT=${WS_PORT:-8080}
+      - DB_DRIVER=${DB_DRIVER:-postgres}
+      - REGION=eu-central
+      - STORAGE_ENGINE=${STORAGE_ENGINE:-postgres}
+      - SQLITE_DB_PATH=${SQLITE_DB_PATH:-/app/data/agent_ping_eu.db}
+      - DATABASE_URL=postgres://ping_user:ping_password@pgbouncer:6432/agent_ping?sslmode=disable
+      - REDIS_URL=redis://redis:6379
+      - MESH_ENABLED=true
+      - MTLS_ENABLED=true
+      - MTLS_CERT_DIR=/etc/agent-ping/certs
+      - ZERO_TRUST_MODE=strict
+      - SWARM_INTELLIGENCE_ENABLED=true
+      - MESH_OPTIMIZER_ENABLED=true
+      - NEURAL_COMPRESSION_ENABLED=true
+      - TRACE_GRAPH_SYNTHESIS_ENABLED=true
+      - SWARM_POLICY_ENGINE_ENABLED=true
+      - AUTONOMOUS_GATEWAY_ENABLED=true
+      - PROTOCOL_ROUTER_ENABLED=true
+      - EDGE_PROXY_FABRIC_ENABLED=true
+    volumes:
+      - sqlite_data:/app/data
+      - mtls_certs:/etc/agent-ping/certs:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3000/v4.0/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.9/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.8/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.7/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.6/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.5/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.4/health || wget --no-verbose --tries=1 --spider http://localhost:3000/health || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+  redis:
+    image: redis:7-alpine
+    container_name: agent-ping-redis
+    restart: always
+    command: redis-server --maxmemory 512mb --maxmemory-policy volatile-lru --save ""
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  pgbouncer:
+    image: edoburu/pgbouncer:latest
+    container_name: agent-ping-pgbouncer
+    restart: always
+    ports:
+      - "6432:6432"
+    volumes:
+      - ./pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini:ro
+      - ./pgbouncer/userlist.txt:/etc/pgbouncer/userlist.txt:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z localhost 6432 || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: agent-ping-db
+    restart: always
+    environment:
+      POSTGRES_DB: agent_ping
+      POSTGRES_USER: ping_user
+      POSTGRES_PASSWORD: ping_password
+    ports:
+      - "5432:5432"
+    command: >
+      postgres
+      -c max_connections=200
+      -c shared_buffers=512MB
+      -c effective_cache_size=1GB
+      -c maintenance_work_mem=64MB
+      -c checkpoint_completion_target=0.9
+      -c wal_buffers=16MB
+      -c default_statistics_target=100
+      -c random_page_cost=1.1
+      -c effective_io_concurrency=200
+      -c work_mem=16MB
+      -c min_wal_size=1GB
+      -c max_wal_size=4GB
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./migrations:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ping_user -d agent_ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  postgres-shard-2:
+    image: postgres:16-alpine
+    container_name: agent-ping-db-shard-2
+    restart: always
+    environment:
+      POSTGRES_DB: agent_ping_shard_2
+      POSTGRES_USER: ping_user
+      POSTGRES_PASSWORD: ping_password
+    ports:
+      - "5433:5432"
+    command: >
+      postgres
+      -c max_connections=200
+      -c shared_buffers=256MB
+      -c work_mem=16MB
+    volumes:
+      - postgres_shard_2_data:/var/lib/postgresql/data
+      - ./migrations:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ping_user -d agent_ping_shard_2"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
 
 volumes:
-  pgdata:
+  postgres_data:
+    driver: local
+  postgres_shard_2_data:
+    driver: local
+  redis_data:
+    driver: local
+  sqlite_data:
+    driver: local
+  mtls_certs:
     driver: local

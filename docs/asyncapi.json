@@ -1,0 +1,518 @@
+{
+  "asyncapi": "2.6.0",
+  "info": {
+    "title": "Agent-Ping Real-Time WebSocket Telemetry Streaming API",
+    "version": "1.5.0",
+    "description": "AsyncAPI specification for Agent-Ping v1.5.0 WebSocket Telemetry Streaming Protocol & Multi-DB Persistence Layer. Provides sub-15ms real-time event streaming for LLM token usage, guardrail circuit breaker alerts, heartbeats, filter updates, and system log distribution across multi-agent systems with Multi-DB storage engine integration.\n",
+    "contact": {
+      "name": "Agent-Ping Architecture & DevEx Team",
+      "url": "https://github.com/yemredogru/agent-ping"
+    },
+    "license": {
+      "name": "MIT",
+      "url": "https://opensource.org/licenses/MIT"
+    }
+  },
+  "servers": {
+    "production": {
+      "url": "wss://telemetry.agentping.io",
+      "protocol": "wss",
+      "description": "Production Agent-Ping WebSocket Gateway"
+    },
+    "development": {
+      "url": "ws://localhost:3000",
+      "protocol": "ws",
+      "description": "Local Development WebSocket Server"
+    }
+  },
+  "channels": {
+    "/ws/v1/telemetry": {
+      "description": "Real-time telemetry event stream channel partitioned by workspace_id",
+      "bindings": {
+        "ws": {
+          "query": {
+            "type": "object",
+            "properties": {
+              "workspace_id": {
+                "type": "string",
+                "description": "Multi-tenant workspace identifier (required)",
+                "example": "ws_prod_01"
+              },
+              "agent_id": {
+                "type": "string",
+                "description": "Optional filter for a specific reporting agent",
+                "example": "support-scout"
+              },
+              "event_types": {
+                "type": "string",
+                "description": "Comma-separated list of event types to stream",
+                "example": "TOKEN_STREAM,GUARDRAIL_ALERT"
+              }
+            },
+            "required": [
+              "workspace_id"
+            ]
+          }
+        }
+      },
+      "subscribe": {
+        "summary": "Subscribe to live telemetry stream for a workspace",
+        "operationId": "subscribeTelemetryStream",
+        "message": {
+          "oneOf": [
+            {
+              "$ref": "#/components/messages/SystemAckMessage"
+            },
+            {
+              "$ref": "#/components/messages/TokenStreamMessage"
+            },
+            {
+              "$ref": "#/components/messages/GuardrailAlertMessage"
+            },
+            {
+              "$ref": "#/components/messages/LogStreamMessage"
+            },
+            {
+              "$ref": "#/components/messages/PongMessage"
+            },
+            {
+              "$ref": "#/components/messages/FilterUpdatedMessage"
+            },
+            {
+              "$ref": "#/components/messages/ErrorMessage"
+            }
+          ]
+        }
+      },
+      "publish": {
+        "summary": "Send client control frames (PING, UPDATE_FILTERS)",
+        "operationId": "publishClientControlFrame",
+        "message": {
+          "oneOf": [
+            {
+              "$ref": "#/components/messages/ClientPingMessage"
+            },
+            {
+              "$ref": "#/components/messages/UpdateFiltersMessage"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "components": {
+    "messages": {
+      "SystemAckMessage": {
+        "name": "SystemAckMessage",
+        "title": "Connection Acknowledgement",
+        "contentType": "application/json",
+        "payload": {
+          "$ref": "#/components/schemas/SystemAckPayload"
+        }
+      },
+      "TokenStreamMessage": {
+        "name": "TokenStreamMessage",
+        "title": "Token Stream Event",
+        "contentType": "application/json",
+        "payload": {
+          "$ref": "#/components/schemas/TokenStreamPayload"
+        }
+      },
+      "GuardrailAlertMessage": {
+        "name": "GuardrailAlertMessage",
+        "title": "Guardrail Circuit Breaker Alert",
+        "contentType": "application/json",
+        "payload": {
+          "$ref": "#/components/schemas/GuardrailAlertPayload"
+        }
+      },
+      "LogStreamMessage": {
+        "name": "LogStreamMessage",
+        "title": "Log Stream Event",
+        "contentType": "application/json",
+        "payload": {
+          "$ref": "#/components/schemas/LogStreamPayload"
+        }
+      },
+      "PongMessage": {
+        "name": "PongMessage",
+        "title": "Server Pong Response",
+        "contentType": "application/json",
+        "payload": {
+          "$ref": "#/components/schemas/PongPayload"
+        }
+      },
+      "FilterUpdatedMessage": {
+        "name": "FilterUpdatedMessage",
+        "title": "Filter Update Response",
+        "contentType": "application/json",
+        "payload": {
+          "$ref": "#/components/schemas/FilterUpdatedPayload"
+        }
+      },
+      "ErrorMessage": {
+        "name": "ErrorMessage",
+        "title": "Server Error Frame",
+        "contentType": "application/json",
+        "payload": {
+          "$ref": "#/components/schemas/ErrorPayload"
+        }
+      },
+      "ClientPingMessage": {
+        "name": "ClientPingMessage",
+        "title": "Client Ping Frame",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "PING"
+              ],
+              "example": "PING"
+            },
+            "timestamp": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        }
+      },
+      "UpdateFiltersMessage": {
+        "name": "UpdateFiltersMessage",
+        "title": "Update Dynamic Subscription Filters",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "UPDATE_FILTERS"
+              ],
+              "example": "UPDATE_FILTERS"
+            },
+            "agent_id": {
+              "type": "string",
+              "example": "support-scout"
+            },
+            "event_types": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "example": [
+                "TOKEN_STREAM",
+                "GUARDRAIL_ALERT"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "SystemAckPayload": {
+        "type": "object",
+        "properties": {
+          "event_type": {
+            "type": "string",
+            "example": "SYSTEM_ACK"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "workspace_id": {
+            "type": "string",
+            "example": "ws_prod_01"
+          },
+          "session_id": {
+            "type": "string",
+            "example": "sess_1724184000_abc123"
+          },
+          "status": {
+            "type": "string",
+            "example": "CONNECTED"
+          },
+          "server_version": {
+            "type": "string",
+            "example": "1.5.0"
+          },
+          "config": {
+            "type": "object",
+            "properties": {
+              "ping_interval_ms": {
+                "type": "integer",
+                "example": 30000
+              },
+              "filters": {
+                "type": "object",
+                "properties": {
+                  "agent_id": {
+                    "type": "string",
+                    "nullable": true,
+                    "example": null
+                  },
+                  "event_types": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "example": [
+                      "HEARTBEAT",
+                      "TOKEN_STREAM",
+                      "GUARDRAIL_ALERT",
+                      "LOG_STREAM"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "TokenStreamPayload": {
+        "type": "object",
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "example": "evt_1724184005_xy9876"
+          },
+          "event_type": {
+            "type": "string",
+            "example": "TOKEN_STREAM"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "workspace_id": {
+            "type": "string",
+            "example": "ws_prod_01"
+          },
+          "agent_id": {
+            "type": "string",
+            "example": "support-scout"
+          },
+          "agent_name": {
+            "type": "string",
+            "example": "support-scout"
+          },
+          "task_id": {
+            "type": "string",
+            "example": "task_402"
+          },
+          "status": {
+            "type": "string",
+            "example": "RUNNING"
+          },
+          "metrics": {
+            "type": "object",
+            "properties": {
+              "model": {
+                "type": "string",
+                "example": "openrouter/anthropic/claude-3.5-sonnet"
+              },
+              "prompt_tokens": {
+                "type": "integer",
+                "example": 1250
+              },
+              "completion_tokens": {
+                "type": "integer",
+                "example": 420
+              },
+              "total_tokens": {
+                "type": "integer",
+                "example": 1670
+              },
+              "prompt_cost_usd": {
+                "type": "number",
+                "example": 0.00375
+              },
+              "completion_cost_usd": {
+                "type": "number",
+                "example": 0.0063
+              },
+              "total_cost_usd": {
+                "type": "number",
+                "example": 0.01005
+              },
+              "latency_ms": {
+                "type": "integer",
+                "example": 450
+              }
+            }
+          },
+          "guardrails": {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "example": "PASS"
+              },
+              "reason": {
+                "type": "string",
+                "nullable": true,
+                "example": null
+              }
+            }
+          }
+        }
+      },
+      "GuardrailAlertPayload": {
+        "type": "object",
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "example": "evt_1724184010_alert01"
+          },
+          "event_type": {
+            "type": "string",
+            "example": "GUARDRAIL_ALERT"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "workspace_id": {
+            "type": "string",
+            "example": "ws_prod_01"
+          },
+          "agent_id": {
+            "type": "string",
+            "example": "looping-researcher"
+          },
+          "task_id": {
+            "type": "string",
+            "example": "task_889"
+          },
+          "severity": {
+            "type": "string",
+            "example": "CRITICAL"
+          },
+          "violation": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "example": "REACT_LOOP_DETECTED"
+              },
+              "similarity_score": {
+                "type": "number",
+                "example": 0.94
+              },
+              "threshold": {
+                "type": "number",
+                "example": 0.85
+              },
+              "action": {
+                "type": "string",
+                "example": "KILL_SIGNAL"
+              },
+              "message": {
+                "type": "string",
+                "example": "ReAct repetitive thought loop detected. Terminating execution."
+              }
+            }
+          }
+        }
+      },
+      "LogStreamPayload": {
+        "type": "object",
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "example": "evt_1724184015_log01"
+          },
+          "event_type": {
+            "type": "string",
+            "example": "LOG_STREAM"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "workspace_id": {
+            "type": "string",
+            "example": "ws_prod_01"
+          },
+          "agent_id": {
+            "type": "string",
+            "example": "support-scout"
+          },
+          "message": {
+            "type": "string",
+            "example": "Processing customer telemetry event log"
+          },
+          "payload": {
+            "type": "object"
+          }
+        }
+      },
+      "PongPayload": {
+        "type": "object",
+        "properties": {
+          "event_type": {
+            "type": "string",
+            "example": "PONG"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "FilterUpdatedPayload": {
+        "type": "object",
+        "properties": {
+          "event_type": {
+            "type": "string",
+            "example": "FILTER_UPDATED"
+          },
+          "status": {
+            "type": "string",
+            "example": "OK"
+          },
+          "active_filters": {
+            "type": "object",
+            "properties": {
+              "agent_id": {
+                "type": "string",
+                "nullable": true,
+                "example": "support-scout"
+              },
+              "event_types": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "example": [
+                  "TOKEN_STREAM",
+                  "GUARDRAIL_ALERT"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "ErrorPayload": {
+        "type": "object",
+        "properties": {
+          "event_type": {
+            "type": "string",
+            "example": "ERROR"
+          },
+          "code": {
+            "type": "string",
+            "example": "INVALID_FRAME"
+          },
+          "message": {
+            "type": "string",
+            "example": "Payload must be valid JSON object"
+          }
+        }
+      }
+    }
+  }
+}

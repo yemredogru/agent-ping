@@ -1,0 +1,88 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: agent-ping-edge-mesh-config
+  namespace: default
+data:
+  EDGE_MESH_ENABLED: "true"
+  EDGE_MESH_ROLE: "EDGE_ROUTER"
+  EDGE_MESH_REGION: "us-east-1"
+  TRACE_COLLECTOR_ENABLED: "true"
+  HEALTH_CONSENSUS_QUORUM_THRESHOLD: "0.67"
+  PORT: "3000"
+  NODE_ENV: "production"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-ping-edge-mesh-node
+  namespace: default
+  labels:
+    app: agent-ping
+    component: edge-mesh-node
+    version: v3.6.0
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: agent-ping
+      component: edge-mesh-node
+  template:
+    metadata:
+      labels:
+        app: agent-ping
+        component: edge-mesh-node
+        version: v3.6.0
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        fsGroup: 1001
+      containers:
+        - name: agent-ping-container
+          image: agent-ping:3.6.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3000
+              name: http
+          envFrom:
+            - configMapRef:
+                name: agent-ping-edge-mesh-config
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              cpu: "1000m"
+              memory: "512Mi"
+          livenessProbe:
+            httpGet:
+              path: /v3.6/health
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /v3.6/health
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 2
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-ping-edge-mesh-service
+  namespace: default
+spec:
+  type: ClusterIP
+  selector:
+    app: agent-ping
+    component: edge-mesh-node
+  ports:
+    - name: http
+      port: 80
+      targetPort: 3000

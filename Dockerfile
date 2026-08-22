@@ -1,53 +1,48 @@
-# ==========================================
-# Stage 1: Build & Dependencies (Builder)
-# ==========================================
+# Multi-stage Dockerfile for Agent-Ping v4.0.0 Autonomous Gateway & Protocol Router Engine
+# Stage 1: Build stage
 FROM node:20-alpine AS builder
 
 WORKDIR /app
 
-# Copy package management files for layer caching
-COPY package*.json ./
+# Copy dependency definitions
+COPY package*.json pnpm-lock.yaml* ./
 
-# Install dependencies (ci for exact lockfile reproducible builds)
-RUN npm ci
+# Install dependencies
+RUN npm ci --ignore-scripts || pnpm install --frozen-lockfile || npm install
 
-# Copy application source code
-COPY src/ ./src/
-COPY public/ ./public/
+# Copy source code and build
+COPY . .
+RUN npm run build --if-present
+RUN npm prune --production --ignore-scripts || true
 
-# ==========================================
-# Stage 2: Production Runtime (Runner)
-# ==========================================
+# Stage 2: Runtime environment
 FROM node:20-alpine AS runner
 
 WORKDIR /app
+ENV NODE_ENV=production
+ENV PORT=3000
+ENV WS_PORT=8080
+ENV DB_DRIVER=postgres
 
-# Set production environment variables
-ENV NODE_ENV=production \
-    PORT=3000 \
-    MOCK_MODE=false
+# Security: Create non-root system user, group, and persistent data & certs directory
+RUN addgroup -S -g 1001 nodejs && \
+    adduser -S -u 1001 -G nodejs agentping && \
+    mkdir -p /app/data /etc/agent-ping/certs && \
+    chown -R agentping:nodejs /app/data /etc/agent-ping/certs
 
-# Install security updates and wget for healthchecks
-RUN apk add --no-cache wget
+# Copy artifacts from builder stage
+COPY --from=builder /app/package*.json ./
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/dist ./dist 2>/dev/null || true
+COPY --from=builder /app/src ./src 2>/dev/null || true
+COPY --from=builder /app/migrations ./migrations 2>/dev/null || true
 
-# Create app directory with proper permissions
-RUN chown -R node:node /app
+# Change ownership to non-root user
+USER agentping
 
-# Copy dependencies and application from builder stage
-COPY --chown=node:node --from=builder /app/package*.json ./
-COPY --chown=node:node --from=builder /app/node_modules ./node_modules
-COPY --chown=node:node --from=builder /app/src ./src
-COPY --chown=node:node --from=builder /app/public ./public
+EXPOSE 3000 8080
 
-# Run container as unprivileged non-root user
-USER node
+HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \
+  CMD wget --no-verbose --tries=1 --spider http://localhost:3000/v4.0/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.9/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.8/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.7/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.6/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.5/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.4/health || wget --no-verbose --tries=1 --spider http://localhost:3000/health || exit 1
 
-# Expose port
-EXPOSE 3000
-
-# Container Healthcheck (pings local HTTP API every 30s)
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD wget --quiet --tries=1 --spider http://localhost:3000/api/status || exit 1
-
-# Start monitoring server
 CMD ["node", "src/server.js"]

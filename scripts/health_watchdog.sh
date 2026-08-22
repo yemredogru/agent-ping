@@ -461,6 +461,27 @@ check_v40_gateway_and_edge_proxy_infrastructure() {
     fi
 }
 
+check_v41_swarm_governance_and_deadlock_infrastructure() {
+    V41_HEALTH_ENDPOINT="http://localhost:3000/v4.1/health"
+    API_V41_HEALTH_ENDPOINT="http://localhost:3000/api/v4.1/health"
+
+    RESPONSE_H41=$("${CURL_BIN}" -s -o "${DEV_NULL}" -w "%{http_code}:%{time_total}" --max-time 5 "${V41_HEALTH_ENDPOINT}" || echo "000:0")
+    HTTP_CODE_H41=$(echo "${RESPONSE_H41}" | cut -d: -f1)
+    if [ "${HTTP_CODE_H41}" -eq 200 ]; then
+        echo "[$(date +'%Y-%m-%dT%H:%M:%SZ')] OK: v4.1 Health Check Endpoint (/v4.1/health) passed (${HTTP_CODE_H41})"
+    else
+        echo "[$(date +'%Y-%m-%dT%H:%M:%SZ')] WARNING: v4.1 Health Check Endpoint returned (${HTTP_CODE_H41})"
+    fi
+
+    RESPONSE_API_H41=$("${CURL_BIN}" -s -o "${DEV_NULL}" -w "%{http_code}:%{time_total}" --max-time 5 "${API_V41_HEALTH_ENDPOINT}" || echo "000:0")
+    HTTP_CODE_API_H41=$(echo "${RESPONSE_API_H41}" | cut -d: -f1)
+    if [ "${HTTP_CODE_API_H41}" -eq 200 ]; then
+        echo "[$(date +'%Y-%m-%dT%H:%M:%SZ')] OK: API v4.1 Health Check Endpoint (/api/v4.1/health) passed (${HTTP_CODE_API_H41})"
+    else
+        echo "[$(date +'%Y-%m-%dT%H:%M:%SZ')] WARNING: API v4.1 Health Check Endpoint returned (${HTTP_CODE_API_H41})"
+    fi
+}
+
 check_health
 check_ping
 check_metrics
@@ -477,4 +498,6 @@ check_v37_swarm_intelligence_and_mesh_optimizer
 check_v38_neural_compression_and_swarm_policy
 check_v39_websocket_and_sdk_infrastructure
 check_v40_gateway_and_edge_proxy_infrastructure
+check_v41_swarm_governance_and_deadlock_infrastructure
+
 

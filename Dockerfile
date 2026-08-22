@@ -43,6 +43,6 @@ USER agentping
 EXPOSE 3000 8080
 
 HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \
-  CMD wget --no-verbose --tries=1 --spider http://localhost:3000/v4.0/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.9/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.8/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.7/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.6/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.5/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.4/health || wget --no-verbose --tries=1 --spider http://localhost:3000/health || exit 1
+  CMD wget --no-verbose --tries=1 --spider http://localhost:3000/v4.1/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v4.0/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.9/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.8/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.7/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.6/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.5/health || wget --no-verbose --tries=1 --spider http://localhost:3000/v3.4/health || wget --no-verbose --tries=1 --spider http://localhost:3000/health || exit 1
 
 CMD ["node", "src/server.js"]

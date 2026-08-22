@@ -1,7 +1,7 @@
 {
   "name": "agent-ping",
-  "version": "4.0.0",
-  "description": "Real-time APM, Heartbeat Monitor, Autonomous Multi-Agent Gateway, Multi-LLM Protocol Router, and Edge Proxy Fabric",
+  "version": "4.1.0",
+  "description": "Real-time APM, Heartbeat Monitor, Autonomous Multi-Agent Swarm Governance, Loop Deadlock Engine, Protocol Router, and Edge Proxy Fabric",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",

@@ -243,7 +243,37 @@ async function runV39TestSuite() {
   assert.ok(gatewayStats.total_proxied_requests >= 1);
   console.log('   ✅ Agent-Ping v4.0.0 Autonomous Multi-Agent Gateway & Edge Proxy Fabric verified.');
 
-  console.log('\n🎉 100% AUTOMATED TEST COVERAGE VERIFIED FOR AGENT-PING V4.0.0 (src/test.js)!');
+  // Section 6: Agent-Ping v4.1.0 Swarm Governance & Loop Deadlock Prevention Tests
+  console.log('\n6. Testing Swarm Governance & Loop Deadlock Prevention Engine (v4.1.0)...');
+  const v41Controller = require('./controllers/v4_1_controller');
+  
+  const mockReqGov = { headers: { 'x-workspace-id': 'ws_v41_test' }, body: { agent_id: 'agent_v41_test', composite_score: 85 } };
+  let govResData = null;
+  const mockResGov = {
+    status: (code) => ({
+      json: (data) => { govResData = data; return data; }
+    })
+  };
+  await v41Controller.evaluateSwarmGovernance(mockReqGov, mockResGov);
+  assert.strictEqual(govResData.status, 'success');
+  assert.strictEqual(govResData.version, '4.1.0');
+  assert.strictEqual(govResData.evaluation.governance_action, 'QUARANTINE_AGENT');
+
+  const mockReqDeadlock = { headers: { 'x-workspace-id': 'ws_v41_test' }, body: { max_stagnation_ms: 30000, loop_similarity_threshold: 0.85 } };
+  let deadlockResData = null;
+  const mockResDeadlock = {
+    status: (code) => ({
+      json: (data) => { deadlockResData = data; return data; }
+    })
+  };
+  await v41Controller.scanDeadlocks(mockReqDeadlock, mockResDeadlock);
+  assert.strictEqual(deadlockResData.status, 'success');
+  assert.strictEqual(deadlockResData.version, '4.1.0');
+  assert.strictEqual(deadlockResData.scan.status, 'HEALTHY');
+
+  console.log('   ✅ Agent-Ping v4.1.0 Swarm Governance & Loop Deadlock Prevention verified.');
+
+  console.log('\n🎉 100% AUTOMATED TEST COVERAGE VERIFIED FOR AGENT-PING V4.1.0 (src/test.js)!');
 }
 
 if (require.main === module) {

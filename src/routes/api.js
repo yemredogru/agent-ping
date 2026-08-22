@@ -491,8 +491,8 @@ const healthResponseHandler = (req, res) => {
   const memUsage = process.memoryUsage();
   res.status(200).json({
     status: 'healthy',
-    version: '4.0.0',
-    service: 'Agent-Ping Telemetry, Autonomous Gateway & Protocol Router Engine',
+    version: '4.1.0',
+    service: 'Agent-Ping Telemetry, Swarm Governance & Loop Deadlock Engine',
     storage_engine: StorageAdapter.getEngineType(),
     memory: {
       rss_mb: Math.round(memUsage.rss / 1024 / 1024 * 100) / 100,
@@ -513,5 +513,7 @@ router.get('/v3.7/health', healthResponseHandler);
 router.get('/v3.8/health', healthResponseHandler);
 router.get('/v3.9/health', healthResponseHandler);
 router.get('/v4.0/health', healthResponseHandler);
+router.get('/v4.1/health', healthResponseHandler);
+router.get('/api/v4.1/health', healthResponseHandler);
 
 module.exports = router;

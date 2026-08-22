@@ -222,11 +222,11 @@ async function runV35ZeroTrustMeshAndAccessControlTests() {
       const resV35 = await getEndpoint('/v3.5/health');
       assert.strictEqual(resV35.status, 200, '/v3.5/health should return 200 OK');
       assert.strictEqual(resV35.data.status, 'healthy');
-      assert.strictEqual(resV35.data.version, '4.0.0');
+      assert.strictEqual(resV35.data.version, '4.1.0');
 
       const resHealth = await getEndpoint('/health');
       assert.strictEqual(resHealth.status, 200, '/health should return 200 OK');
-      assert.strictEqual(resHealth.data.version, '4.0.0');
+      assert.strictEqual(resHealth.data.version, '4.1.0');
 
       server.close(resolve);
     });

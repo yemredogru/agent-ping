@@ -52,7 +52,7 @@ function initWebSocketServer(httpServer) {
       workspace_id: workspaceId,
       session_id: session.id,
       status: 'CONNECTED',
-      server_version: '4.0.0',
+      server_version: '4.1.0',
       traceparent: session.traceparent,
       config: {
         ping_interval_ms: config.websocket.pingIntervalMs,

@@ -239,7 +239,7 @@ async function runV36EdgeMeshInfrastructureTests() {
       // Test 1: GET /v3.6/health
       const healthRes = await httpGet(`http://localhost:${port}/v3.6/health`);
       assert.strictEqual(healthRes.status, 'healthy');
-      assert.strictEqual(healthRes.version, '4.0.0');
+      assert.strictEqual(healthRes.version, '4.1.0');
 
       // Test 2: POST /v1/edge-mesh/nodes
       const nodeRes = await httpPost(`http://localhost:${port}/v1/edge-mesh/nodes`, {

@@ -1,0 +1,95 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: agent-ping-v4-1-swarm-governance-config
+  namespace: default
+data:
+  SWARM_GOVERNANCE_ENGINE_ENABLED: "true"
+  LOOP_DEADLOCK_PREVENTION_ENABLED: "true"
+  MEMORY_FOOTPRINT_WATCHDOG_ENABLED: "true"
+  FAILOVER_REROUTING_ENABLED: "true"
+  HIGH_CONCURRENCY_EVAL_MODE: "true"
+  PORT: "3000"
+  WS_PORT: "8080"
+  NODE_ENV: "production"
+  LOG_LEVEL: "info"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-ping-v4-1-swarm-governance-deadlock-prevention
+  namespace: default
+  labels:
+    app: agent-ping
+    component: swarm-governance-deadlock-prevention
+    version: v4.1.0
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: agent-ping
+      component: swarm-governance-deadlock-prevention
+  template:
+    metadata:
+      labels:
+        app: agent-ping
+        component: swarm-governance-deadlock-prevention
+        version: v4.1.0
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        fsGroup: 1001
+      containers:
+        - name: agent-ping-v4-1-container
+          image: agent-ping:4.1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3000
+              name: http
+            - containerPort: 8080
+              name: websocket
+          envFrom:
+            - configMapRef:
+                name: agent-ping-v4-1-swarm-governance-config
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "512Mi"
+            limits:
+              cpu: "2000m"
+              memory: "1024Mi"
+          livenessProbe:
+            httpGet:
+              path: /v4.1/health
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /v4.1/health
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 2
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-ping-v4-1-swarm-governance-service
+  namespace: default
+spec:
+  type: ClusterIP
+  selector:
+    app: agent-ping
+    component: swarm-governance-deadlock-prevention
+  ports:
+    - name: http
+      port: 80
+      targetPort: 3000
+    - name: websocket
+      port: 8080
+      targetPort: 8080

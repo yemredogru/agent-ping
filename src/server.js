@@ -15,7 +15,7 @@ initWebSocketServer(server);
 // Start listening
 server.listen(config.port, async () => {
   console.log(`=======================================================`);
-  console.log(`🚀 Agent-Ping Telemetry, Autonomous Gateway & Edge Proxy Engine v4.0.0`);
+  console.log(`🚀 Agent-Ping Telemetry, Autonomous Swarm Governance & Deadlock Engine v4.1.0`);
   console.log(`📡 HTTP Server running on http://localhost:${config.port}/api`);
   console.log(`⚡ WebSocket Stream available at ws://localhost:${config.wsPort || config.port}${config.websocket.path}`);
   console.log(`=======================================================`);

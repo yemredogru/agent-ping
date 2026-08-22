@@ -10,6 +10,7 @@
 
 | Release Version | Core Architectural Feature Focus | Release Notes | Technical Tutorial | Social Media Package | Synergy Matrix |
 |---|---|---|---|---|---|
+| **v4.1.0** | Autonomous Distributed Swarm Governance, Loop Deadlock Prevention & Token Velocity Engine | [v4.1.0 Release Notes](file:///C:/Users/dyvay/.paperclip/instances/default/workspaces/cf5f4264-b599-4649-b538-abf2bfa10a36/docs/v4.1.0-release-notes.md) | [v4.1.0 Tutorial](file:///C:/Users/dyvay/.paperclip/instances/default/workspaces/cf5f4264-b599-4649-b538-abf2bfa10a36/docs/v4.1.0-technical-tutorial.md) | [v4.1.0 Social Package](file:///C:/Users/dyvay/.paperclip/instances/default/workspaces/cf5f4264-b599-4649-b538-abf2bfa10a36/docs/v4.1.0-social-media-package.md) | [v4.1.0 Synergy Matrix](file:///C:/Users/dyvay/.paperclip/instances/default/workspaces/cf5f4264-b599-4649-b538-abf2bfa10a36/docs/v4.1.0-support-scout-synergy-matrix.md) |
 | **v4.0.0** | Autonomous Multi-Agent Gateway, Multi-LLM Protocol Router & Edge Proxy Fabric | [v4.0.0 Release Notes](file:///C:/Users/dyvay/.paperclip/instances/default/workspaces/cf5f4264-b599-4649-b538-abf2bfa10a36/docs/v4.0.0-release-notes.md) | [v4.0.0 Tutorial](file:///C:/Users/dyvay/.paperclip/instances/default/workspaces/cf5f4264-b599-4649-b538-abf2bfa10a36/docs/v4.0.0-technical-tutorial.md) | [v4.0.0 Social Package](file:///C:/Users/dyvay/.paperclip/instances/default/workspaces/cf5f4264-b599-4649-b538-abf2bfa10a36/docs/v4.0.0-social-media-package.md) | [v4.0.0 Synergy Matrix](file:///C:/Users/dyvay/.paperclip/instances/default/workspaces/cf5f4264-b599-4649-b538-abf2bfa10a36/docs/v4.0.0-support-scout-synergy-matrix.md) |
 | **v3.9.0** | WebSocket Telemetry Streaming & Multi-Database Persistence Engine | [v3.9.0 Release Notes](file:///C:/Users/dyvay/.paperclip/instances/default/workspaces/cf5f4264-b599-4649-b538-abf2bfa10a36/docs/v3.9.0-release-notes.md) | [v3.9.0 Tutorial](file:///C:/Users/dyvay/.paperclip/instances/default/workspaces/cf5f4264-b599-4649-b538-abf2bfa10a36/docs/v3.9.0-technical-tutorial.md) | [v3.9.0 Social Package](file:///C:/Users/dyvay/.paperclip/instances/default/workspaces/cf5f4264-b599-4649-b538-abf2bfa10a36/docs/v3.9.0-social-media-package.md) | N/A |
 | **v3.8.0** | Neural Context Compression & Distributed Swarm Policy Engine | [v3.8.0 Release Notes](file:///C:/Users/dyvay/.paperclip/instances/default/workspaces/cf5f4264-b599-4649-b538-abf2bfa10a36/docs/v3.8.0-release-notes.md) | [v3.8.0 Tutorial](file:///C:/Users/dyvay/.paperclip/instances/default/workspaces/cf5f4264-b599-4649-b538-abf2bfa10a36/docs/v3.8.0-technical-tutorial.md) | [v3.8.0 Social Package](file:///C:/Users/dyvay/.paperclip/instances/default/workspaces/cf5f4264-b599-4649-b538-abf2bfa10a36/docs/v3.8.0-social-media-package.md) | N/A |
@@ -19,9 +20,12 @@
 
 ## 🎨 Visual Assets & Graphic Specifications
 
+- **v4.1.0 Swarm Governance Banner**: `content/visual_banners/v41_swarm_governance_banner.jpg`
+- **v4.1.0 Loop Deadlock Prevention Banner**: `content/visual_banners/v41_deadlock_prevention_banner.jpg`
 - **v4.0.0 Gateway Banner**: `content/visual_banners/v40_autonomous_gateway_banner.jpg`
 - **v4.0.0 Protocol Router Topology**: `content/visual_banners/v40_protocol_router_banner.jpg`
 - **Visual Asset Prompts Directory**: `content/visual_banners/prompts_and_specifications.md`
+
 
 ---
 

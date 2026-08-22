@@ -1816,7 +1816,7 @@ async function handleGatewayRoute(req, res) {
     const traceparent = req.headers['traceparent'] || `00-${Date.now().toString(16).padStart(32, '0')}-0000000000000001-01`;
     return res.status(200).json({
       status: 'success',
-      service: 'Agent-Ping v4.0.0 Autonomous Multi-Agent Gateway & Protocol Router',
+      service: 'Agent-Ping v4.1.0 Autonomous Multi-Agent Gateway & Protocol Router',
       workspace_id: workspaceId,
       traceparent,
       translated: true,
@@ -1826,7 +1826,7 @@ async function handleGatewayRoute(req, res) {
         id: `chatcmpl-${Date.now()}`,
         object: 'chat.completion',
         created: Math.floor(Date.now() / 1000),
-        choices: [{ index: 0, message: { role: 'assistant', content: 'Agent-Ping v4.0.0 Protocol Router Response' } }],
+        choices: [{ index: 0, message: { role: 'assistant', content: 'Agent-Ping v4.1.0 Protocol Router Response' } }],
         usage: { prompt_tokens: req.body.prompt_tokens || 10, completion_tokens: req.body.completion_tokens || 10, total_tokens: 20 }
       }
     });
@@ -1838,7 +1838,7 @@ async function handleGatewayRoute(req, res) {
 async function getGatewayHealth(req, res) {
   return res.status(200).json({
     status: 'healthy',
-    version: '4.0.0',
+    version: '4.1.0',
     service: 'Autonomous Multi-Agent Gateway & Protocol Router',
     gateway_status: 'ONLINE',
     edge_proxy_status: 'ACTIVE',
@@ -1863,7 +1863,7 @@ async function getGatewayRoutes(req, res) {
 async function getEdgeProxyStats(req, res) {
   return res.status(200).json({
     status: 'success',
-    version: '4.0.0',
+    version: '4.1.0',
     data: {
       zero_overhead_proxying: true,
       w3c_traceparent_injection: true,

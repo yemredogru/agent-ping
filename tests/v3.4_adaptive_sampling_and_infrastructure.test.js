@@ -175,7 +175,7 @@ async function runV34AdaptiveSamplingAndInfrastructureTests() {
 
       assert.strictEqual(resV34.status, 200, '/v3.4/health should return 200 OK');
       assert.strictEqual(resV34.data.status, 'healthy');
-      assert.strictEqual(resV34.data.version, '4.0.0');
+      assert.strictEqual(resV34.data.version, '4.1.0');
 
       // Test /health endpoint
       const resHealth = await new Promise((resResolve) => {
@@ -188,7 +188,7 @@ async function runV34AdaptiveSamplingAndInfrastructureTests() {
 
       assert.strictEqual(resHealth.status, 200, '/health should return 200 OK');
       assert.strictEqual(resHealth.data.status, 'healthy');
-      assert.strictEqual(resHealth.data.version, '4.0.0');
+      assert.strictEqual(resHealth.data.version, '4.1.0');
 
       testServer.close(resolve);
     });

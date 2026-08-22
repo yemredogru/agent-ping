@@ -1,46 +1,41 @@
--- Agent-Ping v4.1.0 Autonomous Distributed Swarm Governance & Loop Deadlock Prevention Schema
+-- Agent-Ping v4.1.0 Database Schema Migration
+-- Autonomous Swarm Governance Loop Control & Deadlock Prevention Infrastructure
 
-CREATE TABLE IF NOT EXISTS swarm_governance_rules (
-    rule_id VARCHAR(64) PRIMARY KEY,
+CREATE TABLE IF NOT EXISTS swarm_governance_loops (
+    id VARCHAR(64) PRIMARY KEY,
     workspace_id VARCHAR(64) NOT NULL DEFAULT 'default',
-    rule_name VARCHAR(128) NOT NULL,
-    rule_type VARCHAR(64) NOT NULL, -- recursion_depth, rate_limit, payload_cycle
-    enabled BOOLEAN NOT NULL DEFAULT TRUE,
-    config JSONB NOT NULL DEFAULT '{}'::jsonb,
-    action VARCHAR(32) NOT NULL DEFAULT 'circuit_break',
+    loop_id VARCHAR(64) NOT NULL,
+    agent_chain TEXT[] NOT NULL,
+    call_depth INT NOT NULL DEFAULT 1,
+    loop_detected BOOLEAN NOT NULL DEFAULT FALSE,
+    failover_triggered BOOLEAN NOT NULL DEFAULT FALSE,
+    failover_target_agent VARCHAR(64),
+    status VARCHAR(32) NOT NULL DEFAULT 'ACTIVE', -- ACTIVE, RESOLVED, TERMINATED, FAILED_OVER
+    metrics JSONB,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE IF NOT EXISTS swarm_loop_deadlocks (
-    deadlock_id VARCHAR(64) PRIMARY KEY,
+CREATE TABLE IF NOT EXISTS swarm_deadlock_prevention_audits (
+    id VARCHAR(64) PRIMARY KEY,
     workspace_id VARCHAR(64) NOT NULL DEFAULT 'default',
-    agent_id VARCHAR(64) NOT NULL,
-    parent_agent_id VARCHAR(64),
-    trace_id VARCHAR(128) NOT NULL,
-    reason TEXT NOT NULL,
-    recursion_depth INT NOT NULL DEFAULT 1,
-    duplicate_count INT NOT NULL DEFAULT 1,
-    status VARCHAR(32) NOT NULL DEFAULT 'active', -- active, resolved, ignored
-    detected_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    resolved_at TIMESTAMP WITH TIME ZONE
-);
-
-CREATE TABLE IF NOT EXISTS swarm_governance_events (
-    event_id VARCHAR(64) PRIMARY KEY,
-    workspace_id VARCHAR(64) NOT NULL DEFAULT 'default',
-    agent_id VARCHAR(64) NOT NULL,
-    parent_agent_id VARCHAR(64),
-    trace_id VARCHAR(128),
-    status VARCHAR(32) NOT NULL,
-    action VARCHAR(32) NOT NULL,
-    recursion_depth INT NOT NULL DEFAULT 1,
-    tokens_used_window INT NOT NULL DEFAULT 0,
-    cost_usd_window NUMERIC(10, 6) NOT NULL DEFAULT 0.000000,
-    deadlock_id VARCHAR(64) REFERENCES swarm_loop_deadlocks(deadlock_id) ON DELETE SET NULL,
+    chain_id VARCHAR(64) NOT NULL,
+    participating_agents TEXT[] NOT NULL,
+    cycle_detected BOOLEAN NOT NULL DEFAULT FALSE,
+    memory_footprint_mb NUMERIC(8,2) NOT NULL DEFAULT 0.00,
+    failover_action VARCHAR(64) NOT NULL DEFAULT 'NONE', -- NONE, REROUTE, BREAK_LOOP, HALT_CHAIN
+    resolution_status VARCHAR(32) NOT NULL DEFAULT 'HEALTHY', -- HEALTHY, RESOLVED, RECOVERED
+    execution_time_ms NUMERIC(8,3) NOT NULL DEFAULT 0.000,
+    metadata JSONB,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE INDEX IF NOT EXISTS idx_swarm_gov_rules_workspace ON swarm_governance_rules(workspace_id);
-CREATE INDEX IF NOT EXISTS idx_swarm_deadlocks_status ON swarm_loop_deadlocks(status);
-CREATE INDEX IF NOT EXISTS idx_swarm_gov_events_agent ON swarm_governance_events(agent_id, created_at);
+-- Covered Composite Indexes for v4.1.0 Swarm Governance & Loop Deadlock Engine
+CREATE INDEX IF NOT EXISTS idx_swarm_gov_loops_ws_status
+    ON swarm_governance_loops(workspace_id, status, loop_detected);
+
+CREATE INDEX IF NOT EXISTS idx_swarm_gov_loops_ws_loop_id
+    ON swarm_governance_loops(workspace_id, loop_id);
+
+CREATE INDEX IF NOT EXISTS idx_swarm_deadlock_audits_ws_status
+    ON swarm_deadlock_prevention_audits(workspace_id, resolution_status, cycle_detected);

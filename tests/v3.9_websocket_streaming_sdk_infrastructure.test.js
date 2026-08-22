@@ -42,7 +42,7 @@ async function runV39WebsocketStreamingAndSdkInfrastructureTests() {
           assert.strictEqual(res.statusCode, 200, '/v3.9/health should return 200 OK');
           const body = JSON.parse(data);
           assert.strictEqual(body.status, 'healthy');
-          assert.strictEqual(body.version, '4.0.0');
+          assert.strictEqual(body.version, '4.1.0');
           console.log(`   📊 Health Response: Status=${body.status}, Version=${body.version}, Engine=${body.storage_engine}`);
 
           http.get(`http://localhost:${port}/health`, (res2) => {
@@ -51,7 +51,7 @@ async function runV39WebsocketStreamingAndSdkInfrastructureTests() {
             res2.on('end', () => {
               assert.strictEqual(res2.statusCode, 200, '/health should return 200 OK');
               const body2 = JSON.parse(data2);
-              assert.strictEqual(body2.version, '4.0.0');
+              assert.strictEqual(body2.version, '4.1.0');
               wsTestStep(port, resolve, reject);
             });
           });
@@ -73,7 +73,7 @@ async function runV39WebsocketStreamingAndSdkInfrastructureTests() {
       if (frame.event_type === 'SYSTEM_ACK') {
         assert.strictEqual(frame.status, 'CONNECTED');
         assert.strictEqual(frame.workspace_id, workspaceId);
-        assert.strictEqual(frame.server_version, '4.0.0');
+        assert.strictEqual(frame.server_version, '4.1.0');
         ackReceived = true;
 
         await telemetryService.processTelemetryPing(workspaceId, {

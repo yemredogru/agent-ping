@@ -99,7 +99,7 @@ async function runV40GatewayAndEdgeProxyInfrastructureTests() {
         assert.strictEqual(res.statusCode, 200);
         const parsed = JSON.parse(data);
         assert.strictEqual(parsed.status, 'healthy');
-        assert.strictEqual(parsed.version, '4.0.0');
+        assert.strictEqual(parsed.version, '4.1.0');
         resolve();
       });
     }).on('error', reject);
@@ -127,7 +127,7 @@ async function runV40GatewayAndEdgeProxyInfrastructureTests() {
         assert.strictEqual(res.statusCode, 200);
         const parsed = JSON.parse(data);
         assert.strictEqual(parsed.status, 'healthy');
-        assert.strictEqual(parsed.version, '4.0.0');
+        assert.strictEqual(parsed.version, '4.1.0');
         resolve();
       });
     }).on('error', reject);
